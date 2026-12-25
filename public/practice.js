@@ -1,7 +1,8 @@
 import { record } from './recorder.js';
+import { setMood } from './sharma.js';
+import { $, api, explain, make } from './ui.js';
 
 const RAMBLE_MS = 18_000;
-const $ = (id) => document.getElementById(id);
 const voice = new Audio();
 const VERDICTS = {
   yes: 'He offered you another samosa. That is a yes.',
@@ -15,19 +16,12 @@ let turns = [];
 let busy = false;
 let recording = null;
 
-const element = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+const element = (tag, textContent, className = '') => make(tag, { textContent, className });
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
-async function send(path, body, type = 'application/json') {
-  const response = await fetch(`/api/meetings${path}`, {
-    method: 'POST',
-    headers: { 'content-type': type },
-    body: type === 'application/json' ? JSON.stringify(body ?? {}) : body,
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
-  return data;
-}
+const send = (path, body, type = 'application/json') => api(`/api/meetings${path}`, type === 'application/json'
+  ? { json: body ?? {} }
+  : { method: 'POST', headers: { 'content-type': type }, body });
 
 function play({ audio }) {
   if (!audio) return Promise.resolve();
@@ -41,9 +35,7 @@ function play({ audio }) {
 function showMood(mood) {
   $('mood').value = mood;
   $('moodLabel').textContent = `His mood: ${mood} out of 100`;
-  const tilt = Math.round((50 - mood) / 6);
-  $('brows').setAttribute('d', `M78 ${74 - tilt}L112 ${74 + tilt}M128 ${74 + tilt}L162 ${74 - tilt}`);
-  $('mouth').setAttribute('d', `M102 148Q120 ${148 + (mood - 50) / 3} 138 148`);
+  setMood(mood);
 }
 
 function setBusy(value, status = '') {
@@ -75,7 +67,7 @@ async function attempt(work) {
     await work();
     setBusy(false, $('status').dataset.score ?? '');
   } catch (error) {
-    $('error').textContent = error.name === 'NotAllowedError' ? 'Allow the microphone to answer, or type instead.' : error.message;
+    $('error').textContent = explain(error);
   } finally {
     recording = null;
     if (busy) setBusy(false);
@@ -128,7 +120,7 @@ function retryButton(index) {
         const scored = await send(`/${meeting.id}/retry/${index}`, answer.clip, answer.clip.type || 'audio/webm');
         result.textContent = `Before ${signed(scored.before)}, now ${signed(scored.change)}. ${describe(scored.marks)}`;
       } catch (error) {
-        result.textContent = error.message;
+        result.textContent = explain(error);
       } finally {
         button.textContent = 'Try this answer again';
       }
@@ -146,14 +138,14 @@ function coachButton(index) {
       const coaching = await send(`/${meeting.id}/coach/${index}`);
       advice.textContent = `${coaching.why} Try: “${coaching.try_saying}”`;
     } catch (error) {
-      advice.textContent = error.message;
+      advice.textContent = explain(error);
     }
   });
   return [button, advice];
 }
 
 function showReplay({ verdict, weakest }) {
-  $('speak').hidden = $('typed').hidden = true;
+  $('room').hidden = true;
   $('verdict').textContent = VERDICTS[verdict];
   $('turns').replaceChildren(...turns.map((turn, index) => {
     const worst = index === weakest && turn.change < 0;
@@ -163,7 +155,7 @@ function showReplay({ verdict, weakest }) {
     const actions = element('div', '', 'actions');
     actions.append(retry, coach);
     item.append(
-      element('span', turn.marks ? signed(turn.change) : '–', 'change'),
+      element('span', turn.marks ? signed(turn.change) : '–', `change${turn.change < 0 ? ' low' : ''}`),
       element('b', worst ? `You lost him here: ${turn.question}` : turn.question),
       element('p', `You said: ${turn.heard}`),
       element('p', `${turn.interrupted ? 'He had to cut you off. ' : ''}${describe(turn.marks)}`, 'marks'),
@@ -172,11 +164,14 @@ function showReplay({ verdict, weakest }) {
     return item;
   }));
   $('replay').hidden = false;
+  $('verdict').focus();
 }
 
 $('join').onsubmit = async (event) => {
   event.preventDefault();
   const button = event.target.querySelector('button');
+  const label = button.textContent;
+  $('entryError').textContent = '';
   button.disabled = true;
   button.textContent = 'He is coming to the door…';
   // Unlocks audio playback while we are inside a click.
@@ -190,7 +185,8 @@ $('join').onsubmit = async (event) => {
     play(meeting.opening);
   } catch (error) {
     button.disabled = false;
-    button.textContent = error.message;
+    button.textContent = label;
+    $('entryError').textContent = explain(error);
   }
 };
 $('speak').onclick = speak;

@@ -1,17 +1,21 @@
 # Haan Ji Uncle
 
-Help for your first rishta meeting, in two parts:
+Help for the day you meet the person you may marry, and their family.
 
-- **Earpiece:** uncle ji asks "kitna kamate ho?" in any of 10 Indian languages or English. You hear a short, true answer in your earphones, in his language, and say it yourself.
-- **Practice:** Sharma ji asks six questions by voice, cuts you off when you ramble, and his mood changes with every answer. A replay shows where you lost him.
+- **Before:** practise with Sharma ji, who asks six questions, cuts you off when you ramble and scores each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
+- **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
+- **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
 
 ## The earpiece
 
-- **Hands-free.** It listens, waits for a question, and stays quiet for small talk and your own replies.
-- **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it. If your details don't cover a question, it tells you what was asked and leaves the answer to you.
+- **Hands-free.** It listens, waits for a question from anyone, and stays quiet for small talk and your own replies.
+- **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it.
+- **New questions.** If your details don't cover something, it tells you what was asked and offers honest replies, such as "I have one" and "I don't". You tap the true one, hear it, and it is remembered. An insulting question gets only a polite way out.
+- **You can ask too.** Tap a question, such as how to share the housework, and hear it in their language.
 - **You know what you are saying.** The screen shows the answer in English letters and what it means.
 - **Quick to set up.** Fill in your details from a biodata (PDF or photo) or by talking for up to 28 seconds.
 - **No dowry.** That question always gets a firm refusal.
+- **Quiet when it should be.** If your earphones disconnect, it stops, so an answer isn't played to the room.
 
 Tell the family you are using it. What they say is sent to Sarvam to be understood.
 
@@ -20,12 +24,15 @@ Tell the family you are using it. What they say is sent to Sarvam to be understo
 | Product | Job |
 |---|---|
 | Saaras v4 | Hears the question and detects its language |
-| Sarvam 105B | Decides if it was a question, writes the answer, explains questions you must answer yourself; plays Sharma ji and coaches you in practice |
+| Sarvam 105B | Decides if it was a question, writes the answer, suggests honest replies to new questions, shows how to pronounce them; plays Sharma ji and coaches you in practice |
 | Prism | Checks every answer against your facts and the question; marks practice answers |
 | Bulbul v4 Flash | Whispers the answer, streamed; gives Sharma ji his voice |
-| Sarvam Translate and transliteration | Show what the question and answer mean, and how to say the answer |
+| Sarvam Translate | Shows what your answer means, as a second opinion from a different model |
 | Document AI | Reads a biodata |
 | Dictate | Turns you talking about yourself into filled-in details |
+| Content Studio | Puts your spoken introduction into the family's language, in your voice |
+| Token Factory (GLM 5.3 Flash) | Writes the look-back after the meeting |
+| Voice Agents (optional) | A free-flowing practice call with Sharma ji. Needs its own key, and has not been tested with a real call yet |
 
 ## Speed and accuracy
 
@@ -33,34 +40,41 @@ Tell the family you are using it. What they say is sent to Sarvam to be understo
 
 | | First version | Now |
 |---|---|---|
-| Right outcome | 39/40 | 39/40 |
-| Request to first sound, median | 741 ms | 461 ms |
-| Request to first sound, 95th percentile | 941 ms | 652 ms |
-| He stops talking to first sound | about 1.6 s | about 0.85 s |
+| Right outcome | 39/40 | 38/40 |
+| Request to first sound, median | 741 ms | 507 ms |
+| Request to first sound, 95th percentile | 941 ms | 667 ms |
+| They stop talking to first sound | about 1.6 s | about 0.95 s |
 
-The last row is estimated for the first version (a 0.9 s pause plus the request) and measured in the browser for this one, on three questions. The miss in both runs is a short Telugu question heard as Kannada. Choosing "They mostly speak: Telugu" makes it hear that clip correctly.
+The last row is estimated for the first version (a 0.9 s pause plus the request) and measured in the browser for this one, on four questions. Both misses are in Telugu: one short question was heard as Kannada, and one was passed to the guest instead of answered. Choosing "They mostly speak: Telugu" helps with the first kind. The rules for what counts as a question are now wider, which made it slightly slower than an earlier build (461 ms, 39/40).
 
 What made it faster:
 
-1. **Work starts at the first short pause** (0.45 s) and is thrown away if he carries on. Nothing plays until 0.9 s of quiet.
+1. **Work starts at the first short pause** (0.45 s) and is thrown away if they carry on. Nothing plays until 0.9 s of quiet.
 2. **Speech is streamed.** The first sound arrives in about 0.15 s instead of 0.41 s for the whole clip.
-3. **Connections open when he starts talking,** which saves about 0.1 s after a quiet spell.
+3. **Connections open when they start talking,** which saves about 0.1 s after a quiet spell.
 
 **Choosing a translation model.** 36 questions in 9 languages, to English:
 
 | Model | Median | Notes |
 |---|---|---|
-| Sarvam 105B | 150 ms | 36/36 kept the meaning we looked for. Used for the spoken explanation, where speed matters |
-| Sarvam Translate | 596 ms | 36/36. Used on screen, after the whisper, as a second opinion from a different model |
+| Sarvam 105B | 150 ms | 36/36 kept the meaning we looked for. Used for questions, spoken and on screen, and for pronunciation |
+| Sarvam Translate | 596 ms | 36/36 here, though it later turned a Tamil question about a rented house into one about a one-way street. Used only to double-check the meaning of answers |
 | Mayura | 655 ms | Some lines came back as Hindi in English letters, or with a changed meaning. Not used |
+
+## Honest suggestions, checked
+
+- **Is it a question for you?** 20 lines, twice each: 38 of 40 right. All 8 that should stay silent did. "Will you help with the housework?" was missed until the details covered it.
+- **Messages to the family** use fixed wording and are only translated. An earlier version let the model write them, and it once added a son nobody had mentioned.
 
 ## Run it
 
 Needs Node.js 20.6 or newer. There is nothing to install.
 
 1. Copy `.env.example` to `.env` and add your Sarvam API key.
-2. Run `npm start` and open the address it prints. The earpiece is at `/earpiece.html`.
+2. Run `npm start` and open the address it prints. Choose "Try it with sample details" on the earpiece page to see it without typing.
 3. Run `npm test` for the tests, or `npm run bench` with the app running.
+
+For the optional practice call, create an agent and a key in Sarvam Voice Agents and fill in the `VOICE_AGENTS_` settings.
 
 Browsers allow the microphone only on `localhost` or HTTPS. If you wear earphones with a microphone, pick the phone's or laptop's own microphone so it hears the other person.
 
@@ -68,8 +82,9 @@ Browsers allow the microphone only on `localhost` or HTTPS. If you wear earphone
 
 - **Your details** stay in your browser and are sent with each question. Your phone number is never put in a prompt; it is only turned into speech when someone asks for it.
 - **Recordings and biodatas** go to Sarvam. The app does not store them.
+- **Your introduction** is sent to Sarvam to copy your voice. Record only yourself.
 - **Practice** keeps its transcript in memory for up to an hour and never writes it to disk.
 
 ## Not tested yet
 
-Real voices in a noisy room, and the earpiece on a phone.
+Real people in a noisy room, the earpiece on a phone, how close the copied voice sounds, and the optional practice call.

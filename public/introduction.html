@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Introduction - Haan Ji Uncle</title>
+<meta name="description" content="Introduce yourself in their language, in your own voice.">
+<meta name="theme-color" content="#ffc531">
+<meta name="apple-mobile-web-app-title" content="Haan Ji Uncle">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;700&display=swap">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="introduction.js"></script>
+</head>
+<body class="tool">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/">Haan Ji Uncle</a>
+  <nav aria-label="Main"><a href="earpiece.html">Earpiece</a><a href="practice.html">Practice</a><a href="introduction.html" aria-current=page>Introduction</a></nav>
+</header>
+<main id="main">
+<section class="sheet">
+  <h1>Say namaste in their language</h1>
+  <p class="lead">Introduce yourself once. You get it back in their language, in your own voice, ready to send before you meet.</p>
+  <div class="pair">
+    <label>I will speak <select id="introFrom"><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option><option value="en-IN" selected>English</option></select></label>
+    <label>They speak <select id="introTo"><option value="hi-IN" selected>Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option><option value="en-IN">English</option></select></label>
+  </div>
+  <div class="prompt"><b>Not sure what to say?</b><p>Your name, what you do, who is at home, one thing you enjoy, and that you look forward to meeting them.</p></div>
+  <button type="button" id="introRecord" class="big">Record my introduction</button>
+  <div id="introBar" class="progress" hidden><i></i></div>
+  <p id="introStatus" role="status"></p>
+  <div id="introResult" class="result" hidden>
+    <audio id="introAudio" controls></audio>
+    <p id="introText"></p>
+    <a id="introSave" class="button" download="introduction.wav">Save the recording</a>
+    <p class="note">Save it now. The link stops working after a few hours. Ask someone who speaks the language to check it before you send it.</p>
+  </div>
+  <p class="note">Record only your own voice. The recording goes to Sarvam to be copied and translated.</p>
+</section>
+</main>
+</body>
+</html>

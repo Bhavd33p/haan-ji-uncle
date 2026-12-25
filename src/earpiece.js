@@ -1,6 +1,6 @@
 // Whispers an answer when the family asks the guest something, using only facts the guest has written down.
 export const FACTS = {
-  name: 'Name', work: 'Work', income: 'Income', home: 'Home and city', family: 'Family', plans: 'Future plans', habits: 'Food, habits and hobbies', other: 'Anything else',
+  name: 'Name', work: 'Work', income: 'Income', home: 'Home and city', family: 'Family', plans: 'Future plans', habits: 'Food, habits and hobbies', personal: 'Cooking, housework, children, health and past relationships', other: 'Anything else',
 };
 const SPOKEN = {
   'hi-IN': 'Hindi', 'en-IN': 'English', 'bn-IN': 'Bengali', 'ta-IN': 'Tamil', 'te-IN': 'Telugu', 'gu-IN': 'Gujarati',
@@ -11,15 +11,17 @@ const SCRIPTS = {
   Devanagari: 'hi-IN', Bengali: 'bn-IN', Tamil: 'ta-IN', Telugu: 'te-IN', Gujarati: 'gu-IN',
   Kannada: 'kn-IN', Malayalam: 'ml-IN', Gurmukhi: 'pa-IN', Oriya: 'od-IN',
 };
+export const languageName = (code) => SPOKEN[code];
 export const isLanguage = (code) => Object.hasOwn(SPOKEN, code);
 const MAX_FACT = 300;
+const MAX_OTHER = 900;
 // In trials, true answers scored 0.85 or more and half-true ones up to 0.56.
 const SUPPORTED = 0.75;
 
 const clean = (value) => String(value ?? '').replace(/[<>]/g, ' ').trim();
 
 export function readFacts(input) {
-  return Object.fromEntries(Object.keys(FACTS).map((id) => [id, clean(input?.[id]).slice(0, MAX_FACT)]).filter(([, value]) => value));
+  return Object.fromEntries(Object.keys(FACTS).map((id) => [id, clean(input?.[id]).slice(0, id === 'other' ? MAX_OTHER : MAX_FACT)]).filter(([, value]) => value));
 }
 
 // Kept out of every prompt: the model only says that the number was asked for, and it is read out digit by digit.
@@ -69,8 +71,8 @@ const NO_DOWRY = {
   'pa-IN': 'ਸਾਨੂੰ ਕੁਝ ਨਹੀਂ ਚਾਹੀਦਾ। ਅਸੀਂ ਦਾਜ ਦੇ ਖ਼ਿਲਾਫ਼ ਹਾਂ।',
 };
 
-const SYSTEM = `You help a guest at a first meeting with a partner's family. You are given one thing said in the room.
-1. "asked": true only if the family is asking the guest something, including blunt or personal questions. False for talk between others, statements, offers of tea, or the guest speaking their own answer.
+const SYSTEM = `You help a guest at a first meeting to discuss marriage. Several people are there: parents, elders, brothers and sisters, and the person the guest may marry. You are given one thing one of them said.
+1. "asked": true if anyone is asking the guest about the guest, their life, their family or their wishes. The guest may be called son, daughter, beta, jijaji, bhabhi or by name. Casual questions about games, films, dancing or hobbies count, questions about how they would live after marriage count, and so do blunt, rude or very personal ones, and requests such as "tell us about your job". A "you" question that names nobody else is for the guest. False for questions clearly put to someone else in the room, statements, offers of food or tea, small talk such as whether the journey was fine, or the guest speaking their own answer.
 2. "basis": where the answer comes from.
 - "dowry": they ask about dowry, gifts, or what the guest's side wants or demands.
 - "phone": they ask for the guest's own phone, mobile or WhatsApp number.
@@ -167,6 +169,6 @@ ${previous && previous !== phone ? `The guest was just told to say: <suggestion>
       log('dropped an answer that was unsupported or off the point');
     }
     const meaning = await explain(heard, own);
-    return { heard, asked: true, kind: 'question', line: meaning, audio: meaning && await speak(meaning, own) };
+    return { heard, asked: true, kind: 'question', line: meaning, language, audio: meaning && await speak(meaning, own) };
   };
 }

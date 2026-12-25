@@ -3,6 +3,13 @@ import { extname, join, normalize } from 'node:path';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
+const SECURITY = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'permissions-policy': 'microphone=(self), camera=(), geolocation=()',
+  'content-security-policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' https: blob: data:; connect-src 'self' wss:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+};
+
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -40,7 +47,8 @@ export async function sendStatic(response, root, pathname) {
   const file = await readFile(path).catch(() => { throw new HttpError(404, 'Not found'); });
   response.writeHead(200, {
     'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
-    'x-content-type-options': 'nosniff',
+    'cache-control': 'no-cache',
+    ...SECURITY,
   });
   response.end(file);
 }

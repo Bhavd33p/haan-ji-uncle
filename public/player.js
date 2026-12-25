@@ -1,7 +1,5 @@
-const RATE = 24_000;
-
 // Plays 16-bit samples as they arrive and keeps them, so the line can be said again.
-export function createPlayer() {
+export function createPlayer(rate = 24_000) {
   const context = new AudioContext();
   let sources = new Set();
   let line = null;
@@ -18,7 +16,7 @@ export function createPlayer() {
   }
 
   function schedule(current, samples) {
-    const buffer = context.createBuffer(1, samples.length, RATE);
+    const buffer = context.createBuffer(1, samples.length, rate);
     buffer.copyToChannel(samples, 0);
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -39,6 +37,8 @@ export function createPlayer() {
   return {
     // Browsers allow sound only after a tap, so call this inside one.
     unlock: () => context.resume(),
+    // Seconds of sound still to play.
+    left: () => Math.max(0, (line?.next ?? 0) - context.currentTime),
     stop,
     start(onDone) {
       const current = begin(onDone);

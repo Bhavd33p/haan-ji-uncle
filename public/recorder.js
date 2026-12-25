@@ -1,10 +1,12 @@
+import { openMicrophone } from './ui.js';
+
 const SILENCE_MS = 1400;
 const NOTHING_SAID_MS = 9000;
 const SPEECH_LEVEL = 0.02;
 
 // Records until the speaker pauses, stops by hand, or rambles past `rambleMs`.
 export async function record({ rambleMs, onRamble }) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const stream = await openMicrophone({ echoCancellation: true, noiseSuppression: true });
   const recorder = new MediaRecorder(stream);
   const context = new AudioContext();
   const analyser = context.createAnalyser();

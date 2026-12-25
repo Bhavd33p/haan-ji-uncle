@@ -2,56 +2,104 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Earpiece - Haan Ji Uncle</title>
+<meta name="description" content="Set up your details, then hear answers in your earphones.">
+<meta name="theme-color" content="#ffc531">
 <meta name="apple-mobile-web-app-title" content="Haan Ji Uncle">
-<title>Haan Ji Uncle</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;700&display=swap">
 <link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="earpiece.js"></script>
 </head>
-<body>
-<main class="ear">
-  <section id="setup">
-    <h1>Haan Ji Uncle</h1>
-    <p>Uncle ji asks in any language. You hear a short answer in your earphones, then say it yourself.</p>
-    <form id="facts">
-      <p>It answers only from what you write here, so keep it true.</p>
-      <div class="fill">
-        <label class="file">Fill from a biodata <input id="biodata" type="file" accept="application/pdf,image/jpeg,image/png"></label>
-        <button type="button" id="tell" class="plain">Tell it by voice</button>
-      </div>
-      <p id="filled" role="status"><small>A biodata or recording goes to Sarvam to be read. This app does not save it.</small></p>
-      <label>Name (optional) <input name="name" maxlength="60" autocomplete="name"></label>
-      <label>Phone number (optional) <small>read out only if they ask for it</small> <input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
-      <label>Work <textarea name="work" maxlength="300" placeholder="Software engineer at a school startup, 3 years"></textarea></label>
-      <label>Income <small>write it the way you would say it</small> <textarea name="income" maxlength="300" placeholder="Enough to run a home and save every month"></textarea></label>
-      <label>Home and city <textarea name="home" maxlength="300"></textarea></label>
-      <label>Family <textarea name="family" maxlength="300"></textarea></label>
-      <label>Future plans <textarea name="plans" maxlength="300"></textarea></label>
-      <label>Food, habits and hobbies <textarea name="habits" maxlength="300"></textarea></label>
-      <label>Anything else <textarea name="other" maxlength="300"></textarea></label>
+<body class="tool">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/">Haan Ji Uncle</a>
+  <nav aria-label="Main"><a href="earpiece.html" aria-current=page>Earpiece</a><a href="practice.html">Practice</a><a href="introduction.html">Introduction</a></nav>
+</header>
+<main id="main">
+<section id="setup" class="sheet">
+  <h1>Tell it about yourself</h1>
+  <p class="lead">It can only answer from what you write here, so keep it true.</p>
+  <div class="quick">
+    <label class="button plain file">Upload a biodata <input id="biodata" type="file" accept="application/pdf,image/jpeg,image/png"></label>
+    <button type="button" id="tell" class="plain">Say it aloud</button>
+    <button type="button" id="sample" class="link">Try it with sample details</button>
+  </div>
+  <p id="filled" class="note" role="status">A biodata or recording goes to Sarvam to be read. This app does not save it.</p>
+  <form id="facts">
+    <label>Work <textarea name="work" rows="2" maxlength="300" placeholder="Software engineer at a school startup, 3 years"></textarea></label>
+    <label>Income <small>write it the way you would say it</small> <textarea name="income" rows="2" maxlength="300" placeholder="About 80,000 rupees a month"></textarea></label>
+    <label>Home and city <textarea name="home" rows="2" maxlength="300" placeholder="Rented flat in Bengaluru, our own house in Jaipur"></textarea></label>
+    <label>Family <textarea name="family" rows="2" maxlength="300" placeholder="Parents, both teachers, and one younger sister"></textarea></label>
+    <label>Plans after marriage <textarea name="plans" rows="2" maxlength="300" placeholder="Stay in Bengaluru, both of us working"></textarea></label>
+    <label>Food, habits and hobbies <textarea name="habits" rows="2" maxlength="300" placeholder="Vegetarian, do not smoke or drink, love cricket"></textarea></label>
+    <label>Personal questions <small>only what you are happy to say aloud: cooking, children, health, the past</small> <textarea name="personal" rows="2" maxlength="300" placeholder="Can cook simple food, want children in a few years"></textarea></label>
+    <details>
+      <summary>Name, phone and anything else</summary>
+      <label>Name <input name="name" maxlength="60" autocomplete="name"></label>
+      <label>Phone number <small>read out only if they ask for it</small> <input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
+      <label>Anything else <small>age, height, education</small> <textarea name="other" rows="2" maxlength="900"></textarea></label>
+    </details>
+    <fieldset>
+      <legend>Languages</legend>
       <label>I speak as <select name="speaksAs"><option value="man">a man (करता हूँ)</option><option value="woman">a woman (करती हूँ)</option></select></label>
-      <label>They mostly speak <small>pick one if it keeps mishearing the language</small> <select name="theySpeak"><option value="">Any language</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option><option value="en-IN">English</option></select></label>
       <label>I understand <select name="understands"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
-      <button>Put earphones in and start</button>
-      <p><small>Your details stay in this browser. What is said nearby goes to Sarvam to be understood and is not saved by this app. Tell the family you are using it.</small></p>
-    </form>
-  </section>
-  <section id="live" hidden>
-    <p id="status" aria-live="polite"></p>
-    <div id="level"><i></i></div>
-    <p id="heard"></p>
+      <label>They mostly speak <select name="theySpeak"><option value="">Any language</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option><option value="en-IN">English</option></select></label>
+    </fieldset>
+    <div class="cover"><p id="coverText" role="status"></p><ul id="cover"></ul></div>
+    <button class="big">Put earphones in and start</button>
+    <p class="note">Your details stay in this browser and go to Sarvam with each question. <button type="button" id="forget" class="link">Delete my details</button></p>
+  </form>
+</section>
+<section id="live" class="live" hidden>
+  <div class="bar"><p id="status" aria-live="polite"></p><div id="level" aria-hidden="true"><i></i></div></div>
+  <p id="sampleNote" class="note" hidden>Using sample details: Rohan, a software engineer in Bengaluru.</p>
+  <div class="turn" id="turn">
+    <p id="heard">Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.</p>
     <b id="kind"></b>
     <p id="answer"></p>
     <p id="sayAs"></p>
     <p id="means"></p>
-    <div class="actions"><button id="repeat">Say it again</button><button id="pause" class="plain">Pause</button><button id="edit" class="plain">Edit my details</button></div>
-    <label id="micLabel" hidden>Microphone <select id="mic"></select></label>
-    <form id="typed"><label>Or type the question <input name="text" maxlength="800" autocomplete="off"></label><button class="plain">Ask</button></form>
-  </section>
-  <p id="error" role="alert"></p>
+    <div id="options"></div>
+  </div>
+  <div class="actions"><button id="repeat" disabled>Say it again</button><button id="pause" class="plain">Pause</button><button id="finish" class="plain">Finish</button></div>
+  <details class="more">
+    <summary>Nobody to ask you? Test it here</summary>
+    <div class="chips"><button class="chip" type="button" data-ask="बेटा जी, कितना कमाते हो?" lang="hi">कितना कमाते हो?</button><button class="chip" type="button" data-ask="வீடு சொந்த வீடா, வாடகை வீடா?" lang="ta">வீடு சொந்த வீடா?</button><button class="chip" type="button" data-ask="বাড়িতে কে কে আছেন?" lang="bn">বাড়িতে কে কে আছেন?</button><button class="chip" type="button" data-ask="Which car do you have?">Which car do you have?</button></div>
+    <form id="typed"><label>Type any question <input name="text" maxlength="800" autocomplete="off"></label><button class="plain">Ask</button></form>
+  </details>
+  <details class="more">
+    <summary>Questions you can ask them</summary>
+    <p class="note">Tap one to hear it in their language.</p>
+    <div id="deck"></div>
+  </details>
+  <details class="more">
+    <summary>Microphone and details</summary>
+    <label id="micLabel">Microphone <small>pick the phone or laptop's own, not the earphones</small> <select id="mic"></select></label>
+    <button id="edit" class="plain">Change my details</button>
+  </details>
+</section>
+<section id="after" class="sheet" hidden>
+  <h1>How it went</h1>
+  <p id="summary" class="lead" aria-live="polite"></p>
+  <div id="lists"></div>
+  <div class="reply">
+    <h2>Send them a message</h2>
+    <p>Say it kindly, so nobody is left waiting. You read it and send it yourself.</p>
+    <label>Written in <select id="replyLanguage"><option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option></select></label>
+    <div class="chips"><button class="chip" type="button" data-wish="yes">Meet again</button><button class="chip" type="button" data-wish="time">I need time</button><button class="chip" type="button" data-wish="no">Not for me</button><button class="chip" type="button" data-wish="ask">Please tell us either way</button></div>
+    <p id="replyText" aria-live="polite"></p>
+    <p id="replyMeans" class="note"></p>
+    <button type="button" id="replyCopy" hidden>Copy the message</button>
+  </div>
+  <div class="actions"><button id="retryAfter" hidden>Try again</button><button id="again" class="plain">Back to my details</button></div>
+</section>
+<p id="error" role="alert"></p>
 </main>
 </body>
 </html>

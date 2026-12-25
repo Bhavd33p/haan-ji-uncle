@@ -1,9 +1,9 @@
 {
   "name": "Haan Ji Uncle",
   "short_name": "Haan Ji Uncle",
-  "start_url": "earpiece.html",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#2b5d6b",
-  "theme_color": "#2b5d6b",
+  "background_color": "#ffc531",
+  "theme_color": "#ffc531",
   "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
 }

@@ -1,21 +1,36 @@
+import { renderDeck } from './ask-them.js';
 import { fillFromFile, recordDetails } from './details.js';
 import { createListener } from './listener.js';
 import { createPlayer } from './player.js';
+import { $, api, explain, make } from './ui.js';
 
 const STORE = 'rishta-facts';
-const $ = (id) => document.getElementById(id);
+const REPLY_MS = 20_000;
+const SAMPLE = {
+  name: 'Rohan', work: 'Software engineer at a school startup, 3 years at this job', income: 'About 80,000 rupees a month',
+  home: 'Rented flat in Bengaluru, family house in Jaipur', family: 'Parents, both teachers, and one younger sister in college',
+  plans: 'Stay in Bengaluru, both of us working', habits: 'Vegetarian, does not smoke or drink, loves cricket',
+  personal: 'Can cook simple food, wants children in a few years',
+  speaksAs: 'man', understands: 'en-IN', theySpeak: '',
+};
+const COMMON = {
+  work: 'What do you do?', income: 'How much do you earn?', home: 'Is your house rented?', family: 'Who is at home?',
+  plans: 'Where will you live after marriage?', habits: 'Do you drink or smoke?', personal: 'Can you cook? Do you want children?', name: 'What is your name?', other: 'How old are you?',
+};
+const form = $('facts');
 let listener = null;
 let player = null;
 let details = {};
+let sample = false;
 let answer = null;
 let asking = 0;
+let turns = [];
 let wakeLock = null;
+let outputs = [];
 
 const say = (text) => { $('status').textContent = text; };
-const fail = (error) => {
-  if (error.name === 'AbortError') return;
-  $('error').textContent = error.name === 'NotAllowedError' ? 'Allow the microphone so it can hear the question.' : error.message;
-};
+const fail = (error) => { $('error').textContent = explain(error); };
+const calm = () => { $('error').textContent = ''; };
 
 const toBase64 = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -24,53 +39,112 @@ const toBase64 = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
-const post = (path, body, signal) => fetch(path, {
-  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal,
-});
+/* Details */
+const readForm = () => Object.fromEntries(new FormData(form));
+function save(values) {
+  try { localStorage.setItem(STORE, JSON.stringify(values)); } catch { /* private browsing */ }
+}
+function showCover() {
+  const values = readForm();
+  const ready = Object.keys(COMMON).filter((name) => values[name]?.trim());
+  $('coverText').textContent = ready.length === Object.keys(COMMON).length
+    ? 'Ready for all the usual questions'
+    : `Ready for ${ready.length} of ${Object.keys(COMMON).length} usual questions`;
+  $('cover').replaceChildren(...Object.entries(COMMON).map(([name, text]) => make('li', {
+    textContent: text, className: ready.includes(name) ? 'yes' : '', ariaLabel: `${text} ${ready.includes(name) ? 'Ready' : 'Not covered yet'}`,
+  })));
+}
 
+/* Answers */
 // Muted while it plays, so a loud earphone is not heard as a new question.
 function whispering() {
   listener?.mute(true);
-  say('Listen…');
+  say('Listen to your earphones');
 }
 function yourTurn() {
   listener?.mute(false);
-  say('Your turn. Say it in your own words.');
+  if (!$('live').hidden) say(answer?.kind === 'answer' ? 'Your turn. Say it your way.' : 'Your turn');
 }
+const idle = () => say(listener ? 'Listening for a question' : 'Paused. Nothing is being heard.');
 
 function show(result) {
   answer = result;
+  turns.push({ heard: result.heard, line: result.line, kind: result.kind, language: result.language });
   $('heard').textContent = `They asked: ${result.heard}`;
-  $('kind').textContent = result.kind === 'answer' ? 'Say this' : 'Only you know this one';
+  $('kind').textContent = result.kind === 'answer' ? 'Say this' : 'Not in your details, so only you know';
   $('answer').textContent = result.line ?? 'Answer this in your own words.';
+  $('answer').lang = result.kind === 'answer' ? result.language ?? '' : '';
   $('sayAs').textContent = $('means').textContent = '';
+  $('options').replaceChildren();
+  $('repeat').disabled = true;
 }
 
-async function explain(turn, { heard, line, language }) {
-  const response = await post('/api/earpiece/meaning', { heard, line, language, understands: details.understands });
-  if (!response.ok || turn !== asking) return;
-  const { asked, means, sayAs } = await response.json();
+async function translate(turn, { heard, line, language }) {
+  const { asked, means, sayAs } = await api('/api/earpiece/meaning', { json: { heard, line, language, understands: details.understands } });
   if (turn !== asking) return;
   if (sayAs) $('sayAs').textContent = sayAs;
   if (means) $('means').textContent = `It means: ${means}`;
   if (asked) $('heard').textContent += ` (${asked})`;
 }
 
-// `finished` resolves once it is certain that they have stopped talking. Until then nothing is shown or played.
-async function ask(question, { finished = Promise.resolve(), signal } = {}) {
+// Keeps a chosen answer, so the same question is covered next time.
+function remember(question, meaning) {
+  const note = `Asked "${question.slice(0, 80)}": ${meaning}`;
+  const joined = details.other?.trim() ? `${details.other.trim()}. ${note}` : note;
+  if (joined.length > Number(form.elements.other.maxLength)) return;
+  details.other = joined;
+  if (sample) return;
+  form.elements.other.value = joined;
+  save(details);
+  showCover();
+}
+
+// Offers honest ways to answer. Nothing is spoken until the guest picks the one that is true.
+async function suggest(turn, { heard, language }) {
+  $('options').replaceChildren(make('p', { className: 'note', textContent: 'Finding ways to answer…' }));
+  const { speaksAs, understands, theySpeak, phone, ...facts } = details;
+  const result = await api('/api/earpiece/suggest', { json: { heard, language, understands, speaksAs, facts } }).catch(() => null);
+  if (turn !== asking) return;
+  if (!result?.options.length) return void $('options').replaceChildren();
+  $('options').replaceChildren(
+    make('p', { className: 'note', textContent: result.rude ? 'You do not have to answer that' : 'Tap the one that is true to hear it' }),
+    ...result.options.map((option) => make('button', {
+      type: 'button',
+      className: 'option',
+      onclick: () => choose(option, heard, result.language),
+    }, ...(option.means === option.say ? [] : [make('small', { textContent: option.means })]), make('span', { textContent: option.say, lang: result.language }))),
+  );
+}
+
+async function choose(option, heard, language) {
   const turn = ++asking;
-  const { speaksAs, understands, theySpeak, ...facts } = details;
+  answer = { ...answer, line: option.say, kind: 'answer', language };
+  $('kind').textContent = 'Say this';
+  $('answer').textContent = option.say;
+  $('answer').lang = language;
+  $('options').replaceChildren();
+  if (option.isFact) remember(heard, option.means);
+  translate(turn, { heard: '', line: option.say, language }).catch(() => {});
+  await speak(turn, '/api/earpiece/say', { line: option.say, language });
+}
+
+// Sends one request, waits until `finished`, then plays the voice as it arrives.
+async function speak(turn, path, body, { finished = Promise.resolve(), signal, onResult = () => true } = {}) {
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(new DOMException('', 'TimeoutError')), REPLY_MS);
+  const dropped = () => late.abort(signal.reason);
+  signal?.addEventListener('abort', dropped);
   try {
-    const response = await post('/api/earpiece', {
-      ...question, facts, speaksAs, understands, theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
-    }, signal);
-    if (!response.ok) throw new Error((await response.json()).error);
+    const response = await fetch(path, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: late.signal,
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error);
     const reader = response.body.getReader();
     let bytes = new Uint8Array(0);
     let split = -1;
     while (split < 0) {
       const { done, value } = await reader.read();
-      if (done) throw new Error('The connection dropped.');
+      if (done) throw new Error('The connection dropped. Ask them to repeat it.');
       const joined = new Uint8Array(bytes.length + value.length);
       joined.set(bytes); joined.set(value, bytes.length);
       bytes = joined;
@@ -79,11 +153,9 @@ async function ask(question, { finished = Promise.resolve(), signal } = {}) {
     const result = JSON.parse(new TextDecoder().decode(bytes.subarray(0, split)));
     await finished;
     if (turn !== asking) return void reader.cancel();
-    $('error').textContent = '';
-    if (!result.asked) return say('Listening…');
-    show(result);
-    if (result.kind === 'answer' && result.language) explain(turn, result).catch(() => {});
-    if (!result.spoken) return say('Your turn.');
+    calm();
+    if (!onResult(result)) return void reader.cancel();
+    if (!result.spoken) return yourTurn();
     whispering();
     const voice = player.start(yourTurn);
     try {
@@ -91,14 +163,61 @@ async function ask(question, { finished = Promise.resolve(), signal } = {}) {
       for (let part = await reader.read(); !part.done; part = await reader.read()) voice.push(part.value);
     } finally {
       voice.end();
+      $('repeat').disabled = false;
     }
   } catch (error) {
-    if (turn === asking) say('Listening…');
-    fail(error);
+    if (signal?.aborted || turn !== asking) return;
+    listener?.mute(false);
+    idle();
+    fail(late.signal.aborted ? late.signal.reason : error);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', dropped);
   }
 }
 
-// Starts on the answer at the first short pause, and drops it if they carry on talking.
+// Says one of the guest's own questions in the language the family speaks.
+function askThem(text) {
+  const turn = ++asking;
+  const language = turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands);
+  say('Getting your question…');
+  return speak(turn, '/api/earpiece/say', { line: text, from: 'en-IN', language }, {
+    onResult({ line }) {
+      answer = { kind: 'answer', line, language };
+      $('heard').textContent = `You can ask: ${text}`;
+      $('kind').textContent = 'Say this';
+      $('answer').textContent = line;
+      $('answer').lang = language;
+      $('sayAs').textContent = $('means').textContent = '';
+      $('options').replaceChildren();
+      scrollTo(0, 0);
+      translate(turn, { heard: '', line, language }).catch(() => {});
+      return true;
+    },
+  });
+}
+
+function ask(question, options) {
+  const turn = ++asking;
+  const { speaksAs, understands, theySpeak, ...facts } = details;
+  return speak(turn, '/api/earpiece', {
+    ...question, facts, speaksAs, understands, theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
+  }, {
+    ...options,
+    onResult(result) {
+      if (!result.asked) {
+        idle();
+        if (question.text) $('error').textContent = 'That did not sound like a question for you. Try wording it another way.';
+        return false;
+      }
+      show(result);
+      if (result.kind === 'answer') { if (result.language) translate(turn, result).catch(() => {}); } else suggest(turn, result);
+      return true;
+    },
+  });
+}
+
+/* Listening. Work starts at the first short pause, and is dropped if they carry on talking. */
 let guess = null;
 let warmed = 0;
 const hearing = {
@@ -121,74 +240,212 @@ const hearing = {
     guess?.abort.abort();
     guess = null;
     asking += 1;
-    say('Listening…');
+    idle();
   },
   onEnd() {
     guess?.finish();
     guess = null;
   },
   onLevel: (level) => { $('level').firstElementChild.style.width = `${Math.min(100, level * 600)}%`; },
+  onLost: () => pause('The microphone was disconnected. Pick another one, then start listening again.'),
 };
 
-async function listen(deviceId) {
+function stopListening() {
   listener?.stop();
   listener = null;
-  listener = await createListener({ deviceId, ...hearing });
-  say('Listening…');
-  $('pause').textContent = 'Pause';
-  // Earphones often bring their own microphone, which hears you better than the person across the table.
-  const mics = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'audioinput');
-  $('micLabel').hidden = mics.length < 2;
-  $('mic').replaceChildren(...mics.map((mic, i) => new Option(mic.label || `Microphone ${i + 1}`, mic.deviceId)));
-  if (deviceId) $('mic').value = deviceId;
+  guess?.abort.abort();
+  guess = null;
+  asking += 1;
+  player?.stop();
+  $('level').firstElementChild.style.width = 0;
+}
+function pause(reason = '') {
+  stopListening();
+  idle();
+  $('pause').textContent = 'Start listening';
+  $('error').textContent = reason;
 }
 
-const keepAwake = async () => { wakeLock = await navigator.wakeLock?.request('screen').catch(() => null); };
+const devices = async (kind) => (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === kind);
+const speakers = async () => (await devices('audiooutput')).filter(({ deviceId }) => !['default', 'communications'].includes(deviceId)).map(({ deviceId }) => deviceId);
 
-$('facts').onsubmit = async (event) => {
-  event.preventDefault();
-  details = Object.fromEntries(new FormData(event.target));
-  try { localStorage.setItem(STORE, JSON.stringify(details)); } catch { /* private browsing */ }
-  $('error').textContent = '';
+let starting = false;
+async function listen(deviceId) {
+  if (starting) return;
+  starting = true;
+  calm();
+  stopListening();
+  say('Starting…');
+  try {
+    const next = await createListener({ deviceId, ...hearing });
+    if ($('live').hidden) return next.stop();
+    listener = next;
+    $('pause').textContent = 'Pause';
+    idle();
+    outputs = await speakers();
+    const mics = await devices('audioinput');
+    $('mic').replaceChildren(...mics.map((mic, i) => new Option(mic.label || `Microphone ${i + 1}`, mic.deviceId)));
+    if (deviceId) $('mic').value = deviceId;
+  } catch (error) {
+    pause(explain(error));
+  } finally {
+    starting = false;
+  }
+  return undefined;
+}
+
+// If the earphones come out, the next answer would play aloud to the whole room.
+navigator.mediaDevices?.addEventListener('devicechange', async () => {
+  if (!listener) return;
+  const now = await speakers();
+  if (outputs.some((id) => !now.includes(id))) pause('Your earphones may have disconnected, so it stopped before anything played aloud. Check them, then start listening again.');
+  outputs = now;
+});
+addEventListener('offline', () => { if (!$('live').hidden) $('error').textContent = 'You are offline. Answers will work again when you reconnect.'; });
+addEventListener('online', calm);
+
+/* Moving between screens */
+async function keepAwake() {
+  if (!document.hidden) wakeLock = await navigator.wakeLock?.request('screen').catch(() => null);
+}
+function go(next) {
+  for (const id of ['setup', 'live', 'after']) $(id).hidden = id !== next;
+  document.body.classList.toggle('listening', next === 'live');
+  calm();
+  scrollTo(0, 0);
+}
+function start(values, isSample) {
+  details = values;
+  sample = isSample;
+  answer = null;
+  turns = [];
   // Unlocks audio playback while we are inside a tap.
   player ??= createPlayer();
   player.unlock();
-  $('setup').hidden = true;
-  $('live').hidden = false;
+  $('sampleNote').hidden = !isSample;
+  $('heard').textContent = 'Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.';
+  $('kind').textContent = $('answer').textContent = $('sayAs').textContent = $('means').textContent = '';
+  $('options').replaceChildren();
+  $('repeat').disabled = true;
+  go('live');
   keepAwake();
-  await listen().catch(fail);
-};
-$('repeat').onclick = () => { if (player.again(yourTurn)) whispering(); };
-$('pause').onclick = () => {
-  if (!listener) return listen($('mic').value).catch(fail);
-  listener.stop();
-  listener = null;
-  asking += 1;
-  player.stop();
-  say('Paused. Nothing is being heard.');
-  $('pause').textContent = 'Start listening';
-};
-$('edit').onclick = () => {
-  listener?.stop();
-  listener = null;
-  asking += 1;
-  player.stop();
+  return listen();
+}
+function leave(next) {
+  stopListening();
   wakeLock?.release();
-  $('live').hidden = true;
-  $('setup').hidden = false;
+  wakeLock = null;
+  go(next);
+}
+
+form.oninput = showCover;
+form.onsubmit = (event) => {
+  event.preventDefault();
+  const values = readForm();
+  if (!Object.keys(COMMON).some((name) => values[name]?.trim())) {
+    $('error').textContent = 'Write at least one detail first, or try it with sample details.';
+    form.elements.work.focus();
+    return;
+  }
+  save(values);
+  start(values, false);
 };
-$('biodata').onchange = (event) => fillFromFile(event.target, $('facts'), $('filled'));
-$('tell').onclick = () => recordDetails($('tell'), $('facts'), $('filled'));
-$('mic').onchange = () => listen($('mic').value).catch(fail);
+$('sample').onclick = () => start({ ...SAMPLE }, true);
+$('forget').onclick = () => {
+  try { localStorage.removeItem(STORE); } catch { /* private browsing */ }
+  form.reset();
+  showCover();
+  $('filled').textContent = 'Your details were deleted from this browser.';
+  scrollTo(0, 0);
+};
+$('biodata').onchange = async (event) => { await fillFromFile(event.target, form, $('filled')); showCover(); };
+$('tell').onclick = () => recordDetails($('tell'), form, $('filled'), showCover);
+$('repeat').onclick = () => { if (player.again(yourTurn)) whispering(); };
+$('pause').onclick = () => (listener ? pause() : listen($('mic').value));
+$('edit').onclick = () => leave('setup');
+$('again').onclick = () => go('setup');
+$('mic').onchange = () => listen($('mic').value);
+for (const button of document.querySelectorAll('[data-ask]')) button.onclick = () => { say('Thinking…'); ask({ text: button.dataset.ask }); };
 $('typed').onsubmit = (event) => {
   event.preventDefault();
-  const { text } = Object.fromEntries(new FormData(event.target));
-  if (text.trim()) ask({ text });
+  const text = event.target.elements.text.value.trim();
+  if (!text) return;
+  say('Thinking…');
+  ask({ text });
   event.target.reset();
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && listener) keepAwake(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || $('live').hidden) return;
+  player?.unlock();
+  keepAwake();
+  // Phones cut the microphone when the screen locks or another app opens.
+  if (listener && !listener.alive()) listen($('mic').value);
+});
+
+/* Looking back */
+const list = (title, items) => (items.length ? [make('h2', { textContent: title }), make('ul', {}, ...items.map((textContent) => make('li', { textContent })))] : []);
+async function lookBack() {
+  $('lists').replaceChildren();
+  $('replyText').textContent = $('replyMeans').textContent = '';
+  $('replyCopy').hidden = true;
+  $('replyLanguage').value = turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands);
+  $('retryAfter').hidden = true;
+  calm();
+  if (!turns.length) return void ($('summary').textContent = 'Nobody asked anything this time.');
+  $('summary').textContent = 'Looking back…';
+  try {
+    const result = await api('/api/debrief', { json: { turns, understands: details.understands } });
+    $('summary').textContent = result.summary;
+    $('lists').replaceChildren(
+      ...list('Not in your details yet', result.alone),
+      ...list('They may ask next', result.prepare),
+      ...list('You could ask them', result.askThem),
+    );
+  } catch (error) {
+    $('summary').textContent = `${turns.length} ${turns.length === 1 ? 'question was' : 'questions were'} asked.`;
+    $('retryAfter').hidden = false;
+    fail(error);
+  }
+  return undefined;
+}
+$('finish').onclick = () => { leave('after'); lookBack(); };
+$('retryAfter').onclick = lookBack;
+renderDeck($('deck'), askThem);
+let writing = 0;
+for (const button of document.querySelectorAll('[data-wish]')) {
+  button.onclick = async () => {
+    const turn = ++writing;
+    calm();
+    $('replyText').textContent = 'Writing…';
+    $('replyMeans').textContent = '';
+    $('replyCopy').hidden = true;
+    try {
+      const { understands, speaksAs } = details;
+      const { text, means, language } = await api('/api/message', { json: { wish: button.dataset.wish, language: $('replyLanguage').value, understands, speaksAs } });
+      if (turn !== writing) return;
+      $('replyText').textContent = text;
+      $('replyText').lang = language;
+      $('replyMeans').textContent = means ? `It means: ${means}` : '';
+      $('replyCopy').textContent = 'Copy the message';
+      $('replyCopy').hidden = false;
+    } catch (error) {
+      if (turn !== writing) return;
+      $('replyText').textContent = '';
+      fail(error);
+    }
+  };
+}
+$('replyCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('replyText').textContent);
+    $('replyCopy').textContent = 'Copied';
+  } catch {
+    $('error').textContent = 'It could not be copied. Select the text and copy it yourself.';
+  }
+};
 
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
-  for (const [name, value] of Object.entries(saved)) if ($('facts').elements[name]) $('facts').elements[name].value = value;
+  for (const [name, value] of Object.entries(saved)) if (form.elements[name]) form.elements[name].value = value;
 } catch { /* nothing saved */ }
+showCover();

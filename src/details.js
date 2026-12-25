@@ -10,6 +10,7 @@ const FIELDS = {
   family: 'Parents, brothers and sisters, and what they do',
   plans: 'Their plans for the future',
   habits: 'Food, smoking, drinking, hobbies',
+  personal: 'Cooking and housework, wish for children, health conditions and earlier marriages, only if stated',
   other: 'Age, height, education and anything else a family would ask',
 };
 const RULES = 'Use only what is stated. Leave a field empty when it is not stated. Never guess. Write short phrases in English.';

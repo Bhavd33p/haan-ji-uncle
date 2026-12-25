@@ -3,11 +3,14 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { debrief } from './debrief.js';
 import { isLanguage, readFacts, readPhone } from './earpiece.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
 import { explainAnswer } from './meaning.js';
 import * as rules from './meeting.js';
 import { SarvamError } from './sarvam.js';
+import { writeMessage } from './message.js';
+import { suggestAnswers } from './suggest.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_AUDIO_BYTES = 2_000_000;
@@ -17,10 +20,16 @@ const DOCUMENTS = ['application/pdf', 'image/jpeg', 'image/png'];
 const MAX_MEETINGS = 1000;
 const MEETING_TTL_MS = 60 * 60 * 1000;
 
+const UPSTREAM = {
+  402: 'This app has run out of Sarvam credits.',
+  403: 'This app cannot reach Sarvam. Its key needs checking.',
+  429: 'Sarvam is busy. Wait a few seconds and try again.',
+};
+
 // Keeps his reaction from running into the next question when it is spoken.
 const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
 
-export function createApp({ sarvam, father, whisper, details, now = Date.now, log = console.error }) {
+export function createApp({ sarvam, father, whisper, details, introduction, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
   const meetings = new Map();
 
   async function hear(request) {
@@ -125,15 +134,44 @@ export function createApp({ sarvam, father, whisper, details, now = Date.now, lo
     return details.fromDocument(file, type);
   }
 
+  // Behind a host's proxy the last address is the one the proxy itself saw; earlier ones can be made up.
+  const visitor = (request) => (trustProxy && request.headers['x-forwarded-for']?.split(',').at(-1).trim()) || request.socket.remoteAddress;
+
   async function route(request, response) {
     const { pathname, searchParams } = new URL(request.url, 'http://internal');
+    if (request.method === 'POST' && pathname.startsWith('/api/')) spend('ask', visitor(request));
+    if (request.method === 'GET' && pathname === '/api/call') return sendJson(response, 200, { ready: Boolean(call?.ready) });
+    if (request.method === 'POST' && pathname === '/api/call') {
+      spend('call', visitor(request));
+      return sendJson(response, 201, { url: await call.link() });
+    }
     if (request.method === 'POST' && pathname === '/api/earpiece') return sendWhisper(response, await earpiece(request));
     if (request.method === 'POST' && pathname === '/api/earpiece/meaning') return sendJson(response, 200, await explainAnswer(sarvam, await readJson(request)));
+    if (request.method === 'POST' && pathname === '/api/earpiece/suggest') {
+      const body = await readJson(request);
+      return sendJson(response, 200, await suggestAnswers(sarvam, { ...body, facts: readFacts(body.facts) }));
+    }
+    if (request.method === 'POST' && pathname === '/api/earpiece/say') {
+      const { line: given, language, from = language } = await readJson(request);
+      const text = String(given ?? '').trim().slice(0, 300);
+      if (!isLanguage(language) || !isLanguage(from) || !text) throw new HttpError(400, 'There is nothing to say');
+      const line = from === language ? text : await sarvam.translate(text, from, language);
+      const audio = await sarvam.speakStream(line, { speaker: whisperVoice, language });
+      return sendWhisper(response, { line, language, audio });
+    }
     if (request.method === 'POST' && pathname === '/api/earpiece/warm') {
       sarvam.warm();
       return response.writeHead(204).end();
     }
     if (request.method === 'POST' && pathname === '/api/details') return sendJson(response, 200, await readDetails(request));
+    if (request.method === 'POST' && pathname === '/api/debrief') return sendJson(response, 200, await debrief(sarvam, await readJson(request, 100_000)));
+    if (request.method === 'POST' && pathname === '/api/message') return sendJson(response, 200, await writeMessage(sarvam, await readJson(request)));
+    if (request.method === 'POST' && pathname === '/api/introduction') {
+      spend('introduction', visitor(request));
+      const languages = { from: searchParams.get('from'), to: searchParams.get('to') };
+      return sendJson(response, 202, await introduction.start(await readBody(request, MAX_AUDIO_BYTES), languages));
+    }
+    if (request.method === 'GET' && pathname.startsWith('/api/introduction/')) return sendJson(response, 200, await introduction.check(pathname.slice(18)));
     if (request.method === 'POST' && pathname === '/api/meetings') return sendJson(response, 201, await open(request));
     const match = pathname.match(/^\/api\/meetings\/([\w-]{36})\/(answer|retry|coach)(?:\/(\d))?$/);
     if (match && request.method === 'POST') {
@@ -155,9 +193,10 @@ export function createApp({ sarvam, father, whisper, details, now = Date.now, lo
   return createServer((request, response) => {
     route(request, response).catch((error) => {
       const known = error instanceof HttpError;
+      const reason = error instanceof SarvamError ? UPSTREAM[error.status] : null;
       if (!known) log(error instanceof SarvamError ? `Sarvam ${error.status}: ${error.message}` : error);
       if (response.headersSent) return response.end();
-      return sendJson(response, known ? error.status : 502, { error: known ? error.message : 'The connection dropped. Try that answer again.' });
+      return sendJson(response, known ? error.status : 502, { error: known ? error.message : reason ?? 'The connection dropped. Try that again.' });
     });
   });
 }

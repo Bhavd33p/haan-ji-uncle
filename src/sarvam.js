@@ -9,8 +9,8 @@ export class SarvamError extends Error {
 }
 
 // `fetchImpl` is injectable so tests never touch the network.
-export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) {
-  async function send(path, body) {
+export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000, retryMs = 1200 }) {
+  async function send(path, body, isRetry = false) {
     if (!apiKey) throw new SarvamError('SARVAM_API_KEY is not set', 401);
     const isForm = body instanceof FormData;
     const response = await fetchImpl(BASE + path, {
@@ -19,6 +19,11 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) 
       body: isForm || !body ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
+    // Limits refill every second, so one short wait usually gets through.
+    if (response.status === 429 && !isRetry) {
+      await new Promise((resolve) => { setTimeout(resolve, retryMs); });
+      return send(path, body, true);
+    }
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
       throw new SarvamError(detail.error?.message ?? `Sarvam returned ${response.status}`, response.status);
@@ -50,10 +55,10 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) 
     },
 
     // The model occasionally returns broken JSON, so one bad reply is asked for again.
-    async chatJson({ system, user, name, schema, maxTokens = 600, temperature }) {
+    async chatJson({ system, user, name, schema, maxTokens = 600, temperature, model = 'sarvam-105b-conversations' }) {
       for (let attempt = 1; ; attempt += 1) {
         const result = await post('/v2/chat/completions', {
-          model: 'sarvam-105b-conversations',
+          model,
           messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
           max_tokens: maxTokens,
           temperature,
@@ -112,11 +117,6 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) 
     },
 
     // Writes an Indian language in English letters.
-    async romanise(text, from) {
-      const result = await post('/transliterate', { input: text.slice(0, 1000), source_language_code: from, target_language_code: 'en-IN' });
-      return result.transliterated_text;
-    },
-
     // Turns up to 30 seconds of someone talking into the JSON that the rules describe.
     async dictate(audio, mimeType, rules) {
       const form = fileForm(audio, mimeType);
@@ -137,6 +137,31 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) 
         await new Promise((resolve) => setTimeout(resolve, pollMs));
       }
       throw new SarvamError('The document took too long', 504);
+    },
+
+    // Content Studio dubbing: translates a recording and speaks it in the same person's voice.
+    async dub(wav, from, to) {
+      const { data } = await post('/dubbing/jobs', {
+        src_lang: from, target_langs: [to], export_options: ['audio', 'srt'], voice_cloning: true, num_speakers: 1, register: 'modern-colloquial', job_name: 'introduction.wav',
+      });
+      const upload = await fetchImpl(data.upload_url, {
+        method: 'PUT', headers: { 'content-type': 'audio/wav', 'x-ms-blob-type': 'BlockBlob' }, body: wav, signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!upload.ok) throw new SarvamError('The recording could not be uploaded', upload.status);
+      await post(`/dubbing/jobs/${data.job_id}/start`, {});
+      return data.job_id;
+    },
+
+    async dubbed(job) {
+      const [live, exported] = await Promise.all(['live-status', 'export-status'].map((path) => post(`/dubbing/jobs/${job}/${path}`)));
+      const files = exported.data?.exports ?? exported.data ?? [];
+      const find = (type) => (Array.isArray(files) ? files : []).find((file) => file.export_type === type);
+      const [audio, words] = [find('audio'), find('srt')];
+      if (['failed', 'partial_failure', 'deleted'].includes(live.data?.status) || audio?.status === 'failed') return { status: 'failed' };
+      if (audio?.status !== 'completed' || !['completed', 'failed'].includes(words?.status)) return { status: 'working' };
+      const subtitles = words.download_url ? await (await fetchImpl(words.download_url)).text().catch(() => '') : '';
+      const text = subtitles.split(/\r?\n/).filter((line) => line.trim() && !/^\d+$|-->/.test(line.trim())).join(' ');
+      return { status: 'done', audio: audio.download_url, text };
     },
   };
 }

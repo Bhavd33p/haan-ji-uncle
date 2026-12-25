@@ -22,3 +22,13 @@ test('gives up after a second broken reply', async () => {
   const { sarvam } = sarvamReplying('{', '{');
   await assert.rejects(sarvam.chatJson(ask), { status: 502 });
 });
+
+test('waits and tries once more when Sarvam is busy, then gives up', async () => {
+  let calls = 0;
+  const busyFor = (times) => async () => { calls += 1; return calls <= times ? Response.json({}, { status: 429 }) : Response.json({ transcript: 'ok' }); };
+  const call = (times) => { calls = 0; return createSarvam({ apiKey: 'k', retryMs: 0, fetchImpl: busyFor(times) }).transcribe(new Uint8Array(1), 'audio/wav'); };
+  await call(1);
+  assert.equal(calls, 2);
+  await assert.rejects(call(2), { status: 429 });
+  assert.equal(calls, 2);
+});

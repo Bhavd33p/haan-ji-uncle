@@ -11,8 +11,8 @@ test('keeps what a biodata states and drops filler for what it does not', async 
 test('translates only what the guest cannot follow, and survives a failure', async () => {
   const calls = [];
   const sarvam = {
-    translate: async (text) => { calls.push(text); if (text === 'Q') throw new Error('down'); return 'meaning'; },
-    romanise: async () => 'naan',
+    translate: async (text) => { calls.push(text); return 'meaning'; },
+    chatJson: async ({ user }) => { if (user === 'Q') throw new Error('down'); return { text: 'naan' }; },
   };
   assert.deepEqual(await explainAnswer(sarvam, { heard: 'Q', line: 'A', language: 'ta-IN', understands: 'en-IN' }), { asked: null, means: 'meaning', sayAs: 'naan' });
   calls.length = 0;

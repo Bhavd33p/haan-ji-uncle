@@ -1,16 +1,29 @@
 import { createSegmenter } from './segmenter.js';
+import { openMicrophone } from './ui.js';
 import { toWav } from './wav.js';
+
+const START_MS = 5000;
 
 // Listens all the time. onEarly gets a clip at the first short pause, so work can start before it is certain that
 // they have finished. Then either onResume (they carried on, drop it) or onEnd (they had finished) follows.
-export async function createListener({ deviceId, onStart, onEarly, onResume, onEnd, onLevel }) {
+export async function createListener({ deviceId, onStart, onEarly, onResume, onEnd, onLevel, onLost }) {
   // The other person is across the table, so nothing may filter out distant voices.
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+  const stream = await openMicrophone({
+    deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: true,
   });
+  const [track] = stream.getAudioTracks();
+  track.onended = () => onLost();
   const context = new AudioContext();
-  await context.resume();
-  await context.audioWorklet.addModule('capture-worklet.js');
+  const release = () => { track.onended = null; stream.getTracks().forEach((each) => each.stop()); context.close(); };
+  try {
+    // A browser may hold sound back until the next tap, and then resume() never settles.
+    const late = new Promise((_, reject) => { setTimeout(() => reject(new Error('The microphone did not start. Tap Start listening.')), START_MS); });
+    await Promise.race([context.resume(), late]);
+    await context.audioWorklet.addModule('capture-worklet.js');
+  } catch (error) {
+    release();
+    throw error;
+  }
   const segmenter = createSegmenter({
     sampleRate: context.sampleRate,
     onEarly: (samples) => onEarly(toWav(samples, context.sampleRate)),
@@ -22,6 +35,7 @@ export async function createListener({ deviceId, onStart, onEarly, onResume, onE
   context.createMediaStreamSource(stream).connect(capture);
 
   return {
+    alive: () => track.readyState === 'live' && context.state === 'running',
     mute(value) {
       muted = value;
       if (value) segmenter.clear();
@@ -29,8 +43,7 @@ export async function createListener({ deviceId, onStart, onEarly, onResume, onE
     stop() {
       capture.port.onmessage = null;
       segmenter.clear();
-      stream.getTracks().forEach((track) => track.stop());
-      context.close();
+      release();
     },
   };
 }
