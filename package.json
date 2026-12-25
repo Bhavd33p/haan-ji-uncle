@@ -1,0 +1,12 @@
+{
+  "name": "rishta-simulator",
+  "version": "0.1.0",
+  "description": "Practise your first rishta meeting by voice",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
