@@ -19,7 +19,7 @@ Sarvam understands the early ones, but has no public voice for them yet. A Hindi
 
 - **Hands-free.** It listens, waits for a question from anyone, and stays quiet for small talk and your own replies.
 - **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it.
-- **New questions.** If your details don't cover something, it whispers what was asked and two or three honest replies, such as "One. I have one. Two. I do not." Say the number, press its key or tap it. You then hear that reply in their language, and it is remembered. An insulting question gets only a polite way out.
+- **New questions.** If your details don't cover something, it whispers the question and one best reply: first what it means, then how to say it in their language. The reply is a guess, so say it only if it is true. Other replies stay on screen: say "two", press 2 or tap one to hear it instead. The app remembers only a reply you picked. On serious topics, such as health or a past relationship, it guesses nothing and whispers a polite way to leave it for later. An insulting question gets only a polite way out.
 - **You can ask too.** Tap a question, such as how to share the housework, and hear it in their language.
 - **You know what you are saying.** The screen shows the answer in English letters and what it means.
 - **Quick to set up.** Fill in your details from a biodata (PDF or photo) or by talking for up to 28 seconds.

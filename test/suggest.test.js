@@ -20,3 +20,10 @@ test('a rude question gets only a polite way out', async () => {
   const sarvam = { chatJson: async () => ({ ...answers, rude: true }) };
   assert.deepEqual((await suggestAnswers(sarvam, { heard: 'Why so dark?', language: 'en-IN', facts: {} })).options.map(({ say }) => say), ['later']);
 });
+
+test('a serious question whispers no guess: the polite way out comes first', async () => {
+  const say = (text) => ({ say: text, means: text });
+  const sarvam = { chatJson: async () => ({ rude: false, serious: true, first: say('No'), second: say('Yes'), later: say('Later') }) };
+  const { options } = await suggestAnswers(sarvam, { heard: 'Any illness?', language: 'en-IN', understands: 'en-IN', facts: {} });
+  assert.deepEqual(options.map(({ say: words }) => words), ['Later', 'No', 'Yes']);
+});

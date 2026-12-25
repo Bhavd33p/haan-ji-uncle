@@ -1,5 +1,5 @@
 import { renderDeck } from './ask-them.js';
-import { numberSaid, readAloud } from './choice.js';
+import { numberSaid } from './choice.js';
 import { fillFromFile, recordDetails } from './details.js';
 import { createListener } from './listener.js';
 import { fillLanguages } from './languages-menu.js';
@@ -118,7 +118,7 @@ function remember(question, meaning) {
   showCover();
 }
 
-// Reads out two or three honest ways to answer, in the guest's language. They pick the one that is true.
+// Whispers the best reply, first what it means and then how to say it. The others stay on screen in case it is not true.
 async function suggest(turn, { heard, language }, explained) {
   $('options').replaceChildren(make('p', { className: 'note', textContent: 'Finding ways to answer…' }));
   const { speaksAs, understands, theySpeak, phone, ...facts } = details;
@@ -133,7 +133,7 @@ async function suggest(turn, { heard, language }, explained) {
   choices = result.options.map((option) => () => choose(option, heard, result.language));
   listener?.expectNumber(true);
   $('options').replaceChildren(
-    make('p', { className: 'note', textContent: result.rude ? 'You do not have to answer that' : 'Say the number or tap the one that is true' }),
+    make('p', { className: 'note', textContent: result.rude ? 'You do not have to answer that' : 'You will hear 1. If it is not true, say or tap another number' }),
     ...result.options.map((option, i) => make('button', {
       type: 'button',
       className: 'option',
@@ -141,7 +141,16 @@ async function suggest(turn, { heard, language }, explained) {
     }, make('b', { textContent: i + 1 }), make('span', { textContent: option.means }), ...(option.means === option.say ? [] : [make('small', { textContent: option.say, lang: result.language })]))),
   );
   const own = details.understands === 'en-IN' ? 'en-IN' : 'hi-IN';
-  await speak(turn, '/api/earpiece/say', { line: readAloud(result.options, own), language: own, brisk: true }, { finished: explained });
+  const [best] = result.options;
+  // Lets the app recognise the guest saying it, instead of hearing a new question.
+  answer = { ...answer, kind: 'answer', line: best.say, language: result.language };
+  if (result.language === own) return void await speak(turn, '/api/earpiece/say', { line: best.say, language: own }, { finished: explained });
+  let understood;
+  const meaning = new Promise((resolve) => { understood = resolve; });
+  await Promise.all([
+    speak(turn, '/api/earpiece/say', { line: best.means, language: own, brisk: true }, { finished: explained, onSpoken: understood }),
+    speak(turn, '/api/earpiece/say', { line: best.say, language: result.language }, { finished: meaning }),
+  ]);
 }
 
 async function choose(option, heard, language) {
@@ -246,8 +255,7 @@ function ask(question, options) {
         return false;
       }
       if (!result.asked) {
-        if (choices) say('Say the number or tap your answer');
-        else idle();
+        idle();
         if (question.text) $('error').textContent = 'That did not sound like a question for you. Try wording it another way.';
         return false;
       }

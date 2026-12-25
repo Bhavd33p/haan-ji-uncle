@@ -13,10 +13,3 @@ export function numberSaid(heard) {
   const index = NUMBERS.findIndex((forms) => forms.includes(words[0]));
   return index < 0 ? null : index;
 }
-
-// Short enough to follow while the family is waiting.
-export function readAloud(options, language) {
-  if (options.length === 1) return `${language === 'en-IN' ? 'You can say:' : 'आप कह सकते हैं:'} ${options[0].means}`;
-  const numbers = language === 'en-IN' ? ['One.', 'Two.', 'Three.'] : ['एक।', 'दो।', 'तीन।'];
-  return options.map(({ means }, i) => `${numbers[i]} ${means}`).join(' ');
-}

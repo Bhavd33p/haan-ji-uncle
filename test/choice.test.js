@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { numberSaid, readAloud } from '../public/choice.js';
+import { numberSaid } from '../public/choice.js';
 import { LANGUAGES, isLanguage, voiceFor } from '../public/languages.js';
 import { createSarvam } from '../src/sarvam.js';
 
@@ -10,13 +10,6 @@ test('a bare number picks a reply, in English or Hindi', () => {
 
 test('anything else said in the room picks nothing', () => {
   for (const heard of ['Do you have a car?', 'एक घर है', '4', 'one two', 'yes', '', null]) assert.equal(numberSaid(heard), null);
-});
-
-test('replies are read with numbers, and a single reply without one', () => {
-  const options = [{ means: 'I have one.' }, { means: 'I do not.' }];
-  assert.equal(readAloud(options, 'en-IN'), 'One. I have one. Two. I do not.');
-  assert.equal(readAloud(options, 'hi-IN'), 'एक। I have one. दो। I do not.');
-  assert.equal(readAloud([{ means: 'Let us skip that.' }], 'en-IN'), 'You can say: Let us skip that.');
 });
 
 test('a language without its own voice borrows a real one', async () => {
