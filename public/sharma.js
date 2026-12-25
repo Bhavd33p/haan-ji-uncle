@@ -79,3 +79,23 @@ export function setMood(mood) {
     spot.querySelector('.facing .mouth').setAttribute('d', `M178 230Q200 ${230 + (mood - 50) / 2.5} 222 230`);
   }
 }
+
+// The guest, on the near side of the table with earphones in.
+const GUESTS = {
+  man: { behind: '', hair: '<path d="M120 160q-14-70 30-96 46-30 92-6 46 20 38 102-8-32-24-52-50 12-104-6-22 24-32 58z" fill="#2a1220"/>' },
+  woman: {
+    behind: '<path d="M106 330q-16-262 94-266t94 266q-46 26-94 26t-94-26z" fill="#2a1220"/>',
+    hair: '<path d="M122 176q-10-108 78-110t78 110q-14-52-66-76-52 20-90 76z" fill="#2a1220"/><circle cx="200" cy="130" r="5" fill="#a3190f"/>',
+  },
+};
+const guest = ({ behind, hair }) => `<svg viewBox="0 0 400 400" aria-hidden="true"><g class="halo"><circle cx="118" cy="178" r="44" fill="#ff4f8b" opacity=".4"/><circle cx="282" cy="178" r="44" fill="#ff4f8b" opacity=".4"/></g>
+${behind}<path d="M52 400q4-118 148-120 144 2 148 120z" fill="#fff"/><path d="M348 400q-4-118-148-120 96 30 98 120z" fill="#ead9de"/>
+<path d="M168 236h64v50q-32 34-64 0z" fill="#b97a4c"/><path d="M158 280l42 40 42-40-8-10-34 26-34-26z" fill="#b8144f"/><path d="M194 316h12v84h-12z" fill="#b8144f"/><g fill="#ffc531"><circle cx="200" cy="336" r="4"/><circle cx="200" cy="362" r="4"/><circle cx="200" cy="388" r="4"/></g>
+<ellipse cx="124" cy="174" rx="13" ry="21" fill="#c4875a"/><ellipse cx="276" cy="174" rx="13" ry="21" fill="#b97a4c"/>
+<path d="M126 160q0-88 74-88t74 88q0 98-74 98t-74-98z" fill="#d79a6b"/><path d="M274 160q0-88-74-88 46 18 46 90 0 70-46 96 74 0 74-98z" fill="#c4875a"/>
+${hair}
+<circle cx="168" cy="165" r="6" fill="#3a1624"/><circle cx="232" cy="165" r="6" fill="#3a1624"/><path fill="none" stroke="#2a1220" stroke-width="7" stroke-linecap="round" d="M148 142q18-10 34-2M218 140q18-8 34 2"/>
+<path d="M200 170q-10 26 2 30 7 1 10-4" fill="none" stroke="#a5683d" stroke-width="4" stroke-linecap="round"/><path class="lips" fill="none" stroke="#8d2c36" stroke-width="7" stroke-linecap="round" d="M178 226q22 12 44 0"/>
+<g class="bud"><path d="M110 166q0-12 13-12t13 12-9 13l-3 32q-7 5-11 0l2-32q-5-4-5-13z"/></g><g class="bud"><path d="M290 166q0-12-13-12t-13 12 9 13l3 32q7 5 11 0l-2-32q5-4 5-13z"/></g>
+<path class="wave" d="M88 156q-12 22 0 44M312 156q12 22 0 44"/><path class="wave b" d="M66 144q-20 34 0 68M334 144q20 34 0 68"/><path class="wave c" d="M44 132q-28 46 0 92M356 132q28 46 0 92"/></svg>`;
+export function showGuest(spot, speaksAs) { spot.innerHTML = guest(GUESTS[speaksAs] ?? GUESTS.man); }

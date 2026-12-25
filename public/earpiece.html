@@ -32,13 +32,15 @@
   </div>
   <p id="filled" class="note" role="status">A biodata or recording goes to Sarvam to be read. This app does not save it.</p>
   <form id="facts">
+    <div class="fields">
     <label>Work <textarea name="work" rows="2" maxlength="300" placeholder="Software engineer at a school startup, 3 years"></textarea></label>
-    <label>Income <small>write it the way you would say it</small> <textarea name="income" rows="2" maxlength="300" placeholder="About 80,000 rupees a month"></textarea></label>
+    <label>Income <textarea name="income" rows="2" maxlength="300" placeholder="About 80,000 rupees a month"></textarea></label>
     <label>Home and city <textarea name="home" rows="2" maxlength="300" placeholder="Rented flat in Bengaluru, our own house in Jaipur"></textarea></label>
     <label>Family <textarea name="family" rows="2" maxlength="300" placeholder="Parents, both teachers, and one younger sister"></textarea></label>
     <label>Plans after marriage <textarea name="plans" rows="2" maxlength="300" placeholder="Stay in Bengaluru, both of us working"></textarea></label>
     <label>Food, habits and hobbies <textarea name="habits" rows="2" maxlength="300" placeholder="Vegetarian, do not smoke or drink, love cricket"></textarea></label>
     <label>Personal questions <small>only what you are happy to say aloud: cooking, children, health, the past</small> <textarea name="personal" rows="2" maxlength="300" placeholder="Can cook simple food, want children in a few years"></textarea></label>
+    </div>
     <details>
       <summary>Name, phone and anything else</summary>
       <label>Name <input name="name" maxlength="60" autocomplete="name"></label>
@@ -51,8 +53,8 @@
       <label>I understand <select name="understands"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
       <label>They mostly speak <select name="theySpeak"><option value="">Any language</option></select></label>
     </fieldset>
-    <div class="cover"><p id="coverText" role="status"></p><ul id="cover"></ul></div>
-    <button class="big">Put earphones in and start</button>
+    <div class="cover"><h2>What they usually ask</h2><ul id="cover"></ul></div>
+    <div class="go"><p id="coverText" role="status"></p><button class="big">Put earphones in and start</button></div>
     <p class="note">Your details stay in this browser and go to Sarvam with each question. <button type="button" id="forget" class="link">Delete my details</button></p>
   </form>
 </section>
@@ -63,7 +65,7 @@
   </div>
   <div class="room" data-sharma></div>
   <div class="table">
-  <p id="sampleNote" class="note" hidden>Using sample details: Rohan, a software engineer in Bengaluru.</p>
+  <ol id="steps" class="steps" aria-hidden="true"><li><b>They ask</b> <span></span></li><li><b>Earphones whisper</b> <span></span></li><li><b>You answer</b> <span></span></li></ol>
   <div class="turn" id="turn">
     <b id="kind"></b>
     <p id="answer"></p>
@@ -72,6 +74,7 @@
     <div id="options"></div>
   </div>
   <div class="actions"><button id="repeat" disabled>Say it again</button><button id="pause" class="plain">Pause</button><button id="finish" class="plain">Finish</button></div>
+  <p id="sampleNote" class="note" hidden>Using sample details: Rohan, a software engineer in Bengaluru.</p>
   <details class="more">
     <summary>Nobody to ask you? Test it here</summary>
     <div class="chips"><button class="chip" type="button" data-ask="बेटा जी, कितना कमाते हो?" lang="hi">कितना कमाते हो?</button><button class="chip" type="button" data-ask="வீடு சொந்த வீடா, வாடகை வீடா?" lang="ta">வீடு சொந்த வீடா?</button><button class="chip" type="button" data-ask="বাড়িতে কে কে আছেন?" lang="bn">বাড়িতে কে কে আছেন?</button><button class="chip" type="button" data-ask="Which car do you have?">Which car do you have?</button></div>
@@ -88,6 +91,7 @@
     <button id="edit" class="plain">Change my details</button>
   </details>
   </div>
+  <div id="you" class="you" aria-hidden="true"></div>
 </section>
 <section id="after" class="sheet" hidden>
   <h1>How it went</h1>

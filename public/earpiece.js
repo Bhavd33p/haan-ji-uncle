@@ -2,9 +2,10 @@ import { renderDeck } from './ask-them.js';
 import { numberSaid } from './choice.js';
 import { fillFromFile, recordDetails } from './details.js';
 import { createListener } from './listener.js';
+import { languageName } from './languages.js';
 import { fillLanguages } from './languages-menu.js';
 import { createPlayer } from './player.js';
-import { setMood } from './sharma.js';
+import { setMood, showGuest } from './sharma.js';
 import { $, api, explain, make } from './ui.js';
 
 const STORE = 'rishta-facts';
@@ -33,7 +34,17 @@ let choices = null;
 let skipAhead = () => {};
 let outputs = [];
 
-const say = (text) => { $('status').textContent = text; };
+const STEPS = ['asking', 'whispering', 'answering'];
+// `step` lights up where the guest is: the family asks, the earphones whisper, the guest answers.
+function say(text, step = 0) {
+  $('status').textContent = text;
+  $('live').dataset.step = STEPS[step];
+  [...$('steps').children].forEach((item, i) => { item.className = i === step ? 'on' : i < step ? 'done' : ''; });
+}
+function showLanguage(code) {
+  const name = languageName(code);
+  for (const spot of $('steps').querySelectorAll('span')) spot.textContent = name ? `in ${name}` : '';
+}
 const fail = (error) => { $('error').textContent = explain(error); };
 // Anything new makes earlier work out of date, and stops it waiting for a voice that will not finish.
 function nextTurn() {
@@ -70,12 +81,12 @@ function showCover() {
 // Muted while it plays, so a loud earphone is not heard as a new question.
 function whispering() {
   listener?.mute(true);
-  say('Listen to your earphones');
+  say('Listen to your earphones', 1);
 }
 function yourTurn() {
   setMood(70);
   listener?.mute(false);
-  if (!$('live').hidden) say(answer?.kind === 'answer' ? 'Your turn. Say it your way.' : 'Your turn');
+  if (!$('live').hidden) say(answer?.kind === 'answer' ? 'Your turn. Say it your way.' : 'Your turn', 2);
 }
 const idle = () => say(listener ? 'Listening for a question' : 'Paused. Nothing is being heard.');
 
@@ -84,6 +95,7 @@ function show(result) {
   turns.push({ heard: result.heard, line: result.line, kind: result.kind, language: result.language });
   $('heard').textContent = result.heard;
   $('heard').lang = result.language ?? '';
+  showLanguage(result.language);
   setMood(35);
   $('kind').textContent = result.kind === 'answer' ? 'Say this' : 'Not in your details, so only you know';
   $('answer').textContent = result.line ?? 'Answer this in your own words.';
@@ -222,6 +234,7 @@ function askThem(text) {
     onResult({ line }) {
       answer = { kind: 'answer', line, language };
       $('heard').textContent = `You can ask: ${text}`;
+      showLanguage(language);
       $('kind').textContent = 'Say this';
       $('answer').textContent = line;
       $('answer').lang = language;
@@ -376,6 +389,8 @@ function start(values, isSample) {
   player ??= createPlayer();
   player.unlock();
   $('sampleNote').hidden = !isSample;
+  showGuest($('you'), values.speaksAs);
+  showLanguage();
   $('heard').textContent = 'Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.';
   $('kind').textContent = $('answer').textContent = $('sayAs').textContent = $('means').textContent = '';
   clearChoices();
