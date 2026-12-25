@@ -49,7 +49,7 @@
       <legend>Languages</legend>
       <label>I speak as <select name="speaksAs"><option value="man">a man (करता हूँ)</option><option value="woman">a woman (करती हूँ)</option></select></label>
       <label>I understand <select name="understands"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
-      <label>They mostly speak <select name="theySpeak"><option value="">Any language</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option><option value="en-IN">English</option></select></label>
+      <label>They mostly speak <select name="theySpeak"><option value="">Any language</option></select></label>
     </fieldset>
     <div class="cover"><p id="coverText" role="status"></p><ul id="cover"></ul></div>
     <button class="big">Put earphones in and start</button>
@@ -57,10 +57,14 @@
   </form>
 </section>
 <section id="live" class="live" hidden>
-  <div class="bar"><p id="status" aria-live="polite"></p><div id="level" aria-hidden="true"><i></i></div></div>
+  <div class="wall">
+    <div class="bar"><p id="status" aria-live="polite"></p><div id="level" aria-hidden="true"><i></i></div></div>
+    <p id="heard" class="asks">Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.</p>
+  </div>
+  <div class="room" data-sharma></div>
+  <div class="table">
   <p id="sampleNote" class="note" hidden>Using sample details: Rohan, a software engineer in Bengaluru.</p>
   <div class="turn" id="turn">
-    <p id="heard">Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.</p>
     <b id="kind"></b>
     <p id="answer"></p>
     <p id="sayAs"></p>
@@ -83,6 +87,7 @@
     <label id="micLabel">Microphone <small>pick the phone or laptop's own, not the earphones</small> <select id="mic"></select></label>
     <button id="edit" class="plain">Change my details</button>
   </details>
+  </div>
 </section>
 <section id="after" class="sheet" hidden>
   <h1>How it went</h1>
@@ -91,7 +96,7 @@
   <div class="reply">
     <h2>Send them a message</h2>
     <p>Say it kindly, so nobody is left waiting. You read it and send it yourself.</p>
-    <label>Written in <select id="replyLanguage"><option value="hi-IN">Hindi</option><option value="en-IN">English</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option></select></label>
+    <label>Written in <select id="replyLanguage"></select></label>
     <div class="chips"><button class="chip" type="button" data-wish="yes">Meet again</button><button class="chip" type="button" data-wish="time">I need time</button><button class="chip" type="button" data-wish="no">Not for me</button><button class="chip" type="button" data-wish="ask">Please tell us either way</button></div>
     <p id="replyText" aria-live="polite"></p>
     <p id="replyMeans" class="note"></p>

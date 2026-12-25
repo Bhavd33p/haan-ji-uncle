@@ -36,6 +36,7 @@ export async function createListener({ deviceId, onStart, onEarly, onResume, onE
 
   return {
     alive: () => track.readyState === 'live' && context.state === 'running',
+    expectNumber: segmenter.expectNumber,
     mute(value) {
       muted = value;
       if (value) segmenter.clear();

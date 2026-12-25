@@ -1,3 +1,5 @@
+import { voiceFor } from '../public/languages.js';
+
 const BASE = 'https://api.sarvam.ai';
 export const SAMPLE_RATE = 24_000;
 
@@ -97,12 +99,13 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000, re
     },
 
     // Raw 16-bit mono samples that start arriving before the whole line has been made.
-    async speakStream(text, { speaker, language = 'hi-IN' }) {
+    async speakStream(text, { speaker, language = 'hi-IN', pace = 1 }) {
       const response = await send('/text-to-speech/stream', {
         text: text.slice(0, 2500),
         model: 'bulbul:v4-flash',
-        language_code: language,
+        language_code: voiceFor(language),
         speaker,
+        pace,
         output_audio_codec: 'linear16',
         speech_sample_rate: SAMPLE_RATE,
       });
@@ -116,7 +119,6 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000, re
       return result.translated_text;
     },
 
-    // Writes an Indian language in English letters.
     // Turns up to 30 seconds of someone talking into the JSON that the rules describe.
     async dictate(audio, mimeType, rules) {
       const form = fileForm(audio, mimeType);

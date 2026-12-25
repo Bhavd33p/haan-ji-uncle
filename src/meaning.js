@@ -1,5 +1,5 @@
 import { HttpError } from './http.js';
-import { isLanguage, languageName } from './earpiece.js';
+import { isLanguage, languageName } from '../public/languages.js';
 
 const readable = (work) => work.catch(() => null);
 

@@ -1,5 +1,5 @@
 // A short, kind message to the family after the meeting, in their language. The guest reads it and sends it themselves.
-import { isLanguage, languageName } from './earpiece.js';
+import { isLanguage, languageName } from '../public/languages.js';
 import { HttpError } from './http.js';
 
 // Fixed wording: what someone sends a family is not the place for a model to improvise.

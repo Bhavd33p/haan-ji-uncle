@@ -40,16 +40,42 @@ ${sari('#1f8a8a', '#e0478a', '#ffe08a')}${FACE}<path d="M126 150q10-76 74-80 64 
 <g fill="none" stroke="#ffc531" stroke-width="5"><circle cx="122" cy="222" r="14"/><circle cx="278" cy="222" r="14"/></g>${EYES}${sleeve('#1f8a8a')}`),
 };
 
+const seat = (person, x, y, size) => DRAWINGS[person]
+  .replace(/<svg [^>]*>/, `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 400 400">`);
+const NAMES = { father: 'Sharma ji', mother: 'Sunita ji', aunty: 'Pinky aunty' };
+const BESIDE = { father: ['mother', 'aunty'], mother: ['father', 'aunty'], aunty: ['mother', 'father'] };
+
+const WALL = `<g><rect x="128" y="34" width="62" height="78" rx="4" fill="#8f1748"/><rect x="135" y="41" width="48" height="64" fill="#fdeff4"/><circle cx="150" cy="66" r="9" fill="#d79a6b"/><circle cx="169" cy="69" r="9" fill="#c4875a"/><path d="M138 105q2-28 12-28t12 28zM157 105q2-26 12-26t12 26z" fill="#b8144f"/><path d="M138 105q2-28 12-28t12 28z" fill="#fff"/></g>
+<g><circle cx="372" cy="72" r="33" fill="#2f6f63"/><circle cx="372" cy="72" r="25" fill="#fff"/><path d="M372 56v17l12 7" fill="none" stroke="#3a1624" stroke-width="4" stroke-linecap="round"/></g>
+<g><rect x="792" y="40" width="80" height="60" rx="4" fill="#73103a"/><rect x="799" y="47" width="66" height="46" fill="#bfe0da"/><path d="M799 93l22-28 16 18 10-10 18 20z" fill="#2f6f63"/><circle cx="850" cy="58" r="6" fill="#ff9c3f"/></g>
+<g><path d="M1022 104h82v8h-82z" fill="#8f1748"/><path d="M1044 104q0-14-14-14h42q-2 14-12 14z" fill="#b9622f"/><path d="M1052 88q-9-12 0-24 9 12 0 24z" fill="#fff3c4"/><path d="M1082 104V80h14v24z" fill="#2f6f63"/></g>
+<g><path d="M30 352l8-62h52l8 62z" fill="#b9622f"/><path d="M26 280h76v14H26z" fill="#a04f22"/><g fill="#2f6f63"><path d="M64 284q-52-34-46-92 44 24 46 92z"/><path d="M64 284q52-34 46-92-44 24-46 92z"/><path d="M64 284q-24-66 0-124 24 58 0 124z"/></g></g>
+<g><path d="M1146 352V196h8v156z" fill="#73103a"/><path d="M1108 200l18-74h48l18 74z" fill="#fff3c4"/></g>`;
+const samosa = (x, y) => `<path d="M${x} ${y}l22-32 22 32q-22 8-44 0z" fill="#d98a3a"/><path d="M${x + 22} ${y - 32}l22 32q-9 4-18 4z" fill="#b96c26"/>`;
+const laddoo = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="#ff9c3f"/><path d="M${x - 5} ${y - 5}h.1M${x + 4} ${y - 2}h.1M${x - 1} ${y + 5}h.1" stroke="#c9631a" stroke-width="4" stroke-linecap="round"/>`;
+const cup = (x) => `<ellipse cx="${x + 20}" cy="402" rx="34" ry="7" fill="#e5d6c4"/><path d="M${x} 364h40l-5 36q-15 7-30 0z" fill="#fffaf0"/><ellipse cx="${x + 20}" cy="364" rx="20" ry="5" fill="#a4552b"/><path d="M${x + 40} 370q15 0 12 13-3 9-16 9" fill="none" stroke="#fffaf0" stroke-width="5"/>`;
+const TABLE = `<path d="M0 350h1200v80H0z" fill="#3d0d28"/><path d="M0 350h1200v9H0z" fill="#7c2a4a"/>
+<ellipse cx="440" cy="398" rx="92" ry="13" fill="#fff"/>${samosa(362, 392)}${samosa(446, 392)}${samosa(404, 396)}
+<ellipse cx="780" cy="400" rx="78" ry="12" fill="#ffc531"/>${laddoo(742, 388)}${laddoo(768, 390)}${laddoo(794, 390)}${laddoo(820, 388)}${laddoo(756, 368)}${laddoo(781, 369)}${laddoo(806, 368)}${laddoo(781, 348)}
+${cup(236)}${cup(924)}
+<g><path d="M566 404l12-52h48l12 52z" fill="#1f0614"/><path d="M572 399l10-42h40l10 42z" fill="#fdeff4"/><g fill="#b8144f"><rect x="588" y="374" width="5" height="12" rx="2"/><rect x="597" y="366" width="5" height="26" rx="2"/><rect x="606" y="371" width="5" height="18" rx="2"/></g></g>`;
+const GARLAND = `<svg class="garland" aria-hidden="true" width="100%" height="46"><defs><pattern id="toran" width="96" height="46" patternUnits="userSpaceOnUse"><path d="M48 14q-12 14 0 32 12-18 0-32z" fill="#2f6f63"/><g fill="#ff8a1f"><circle cx="0" cy="6" r="8"/><circle cx="16" cy="12" r="8"/><circle cx="80" cy="12" r="8"/><circle cx="96" cy="6" r="8"/></g><g fill="#e4572e"><circle cx="32" cy="16" r="8"/><circle cx="48" cy="17" r="8"/><circle cx="64" cy="16" r="8"/></g></pattern></defs><rect width="100%" height="46" fill="url(#toran)"/></svg>`;
+
 const spots = document.querySelectorAll('[data-sharma]');
+// The guest's view across the table. The person they are facing sits in the middle.
 export function showPerson(person) {
-  for (const spot of spots) spot.innerHTML = DRAWINGS[person];
+  const [left, right] = BESIDE[person];
+  for (const spot of spots) {
+    spot.innerHTML = `${GARLAND}<svg class="family" viewBox="0 0 1200 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${NAMES[person]} faces you across a table with chai, samosas and laddoos, with ${NAMES[left]} and ${NAMES[right]} on either side">
+${WALL}${seat(left, 112, 62, 300)}${seat(right, 788, 62, 300)}<g class="facing">${seat(person, 425, 12, 350)}</g>${TABLE}</svg>`;
+  }
 }
 showPerson('father');
 
 export function setMood(mood) {
   const tilt = Math.round((50 - mood) / 5);
   for (const spot of spots) {
-    spot.querySelector('.brows').setAttribute('d', `M144 ${130 - tilt}L184 ${130 + tilt}M216 ${130 + tilt}L256 ${130 - tilt}`);
-    spot.querySelector('.mouth').setAttribute('d', `M178 230Q200 ${230 + (mood - 50) / 2.5} 222 230`);
+    spot.querySelector('.facing .brows').setAttribute('d', `M144 ${130 - tilt}L184 ${130 + tilt}M216 ${130 + tilt}L256 ${130 - tilt}`);
+    spot.querySelector('.facing .mouth').setAttribute('d', `M178 230Q200 ${230 + (mood - 50) / 2.5} 222 230`);
   }
 }

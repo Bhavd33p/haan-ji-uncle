@@ -3,14 +3,23 @@
 Help for the day you meet the person you may marry, and their family.
 
 - **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
-- **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
+- **During:** anyone in the room asks "kitna kamate ho?" in one of 11 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
+
+## Languages
+
+| Support | Languages |
+|---|---|
+| Full | Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, English |
+| Early | Assamese, Urdu, Nepali, Maithili, Konkani, Dogri, Sindhi |
+
+Sarvam understands the early ones, but has no public voice for them yet. A Hindi or Bengali voice reads them, so the accent is off. Choose the language under "They mostly speak", because some are heard as Hindi, Bengali or Punjabi otherwise. Four spoken questions in each of Odia and the seven early languages gave 31 of 32 right outcomes. The miss was a Maithili question that was heard wrongly, and the app stayed silent.
 
 ## The earpiece
 
 - **Hands-free.** It listens, waits for a question from anyone, and stays quiet for small talk and your own replies.
 - **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it.
-- **New questions.** If your details don't cover something, it tells you what was asked and offers honest replies, such as "I have one" and "I don't". You tap the true one, hear it, and it is remembered. An insulting question gets only a polite way out.
+- **New questions.** If your details don't cover something, it whispers what was asked and two or three honest replies, such as "One. I have one. Two. I do not." Say the number, press its key or tap it. You then hear that reply in their language, and it is remembered. An insulting question gets only a polite way out.
 - **You can ask too.** Tap a question, such as how to share the housework, and hear it in their language.
 - **You know what you are saying.** The screen shows the answer in English letters and what it means.
 - **Quick to set up.** Fill in your details from a biodata (PDF or photo) or by talking for up to 28 seconds.
@@ -40,12 +49,12 @@ Use it openly, like an interpreter, and tell the family it is on. What they say 
 
 | | First version | Now |
 |---|---|---|
-| Right outcome | 39/40 | 38/40 |
-| Request to first sound, median | 741 ms | 507 ms |
-| Request to first sound, 95th percentile | 941 ms | 667 ms |
+| Right outcome | 39/40 | 39/40 |
+| Request to first sound, median | 741 ms | 519 ms |
+| Request to first sound, 95th percentile | 941 ms | 705 ms |
 | They stop talking to first sound | about 1.6 s | about 0.95 s |
 
-The last row is estimated for the first version (a 0.9 s pause plus the request) and measured in the browser for this one, on four questions. Both misses are in Telugu: one short question was heard as Kannada, and one was passed to the guest instead of answered. Choosing "They mostly speak: Telugu" helps with the first kind. The rules for what counts as a question are now wider, which made it slightly slower than an earlier build (461 ms, 39/40).
+The last row is estimated for the first version (a 0.9 s pause plus the request) and measured in the browser for this one, on four questions. The miss is a short Telugu question that was heard as Kannada; choosing "They mostly speak: Telugu" helps. Results move a little between runs: the four runs before this one, on slightly earlier rules, gave 37 or 38 of 40.
 
 What made it faster:
 
@@ -63,7 +72,7 @@ What made it faster:
 
 ## Honest suggestions, checked
 
-- **Is it a question for you?** 20 lines, twice each: 38 of 40 right. All 8 that should stay silent did. "Will you help with the housework?" was missed until the details covered it.
+- **Is it a question for you?** Nine tricky lines, such as "Sharma ji, is your knee better?" and "Will you help with the housework?": all nine right, up from seven with the earlier rules. It relies on your name being in your details.
 - **Messages to the family** use fixed wording and are only translated. An earlier version let the model write them, and it once added a son nobody had mentioned.
 
 ## Run it

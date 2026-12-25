@@ -1,7 +1,10 @@
 import { renderDeck } from './ask-them.js';
+import { numberSaid, readAloud } from './choice.js';
 import { fillFromFile, recordDetails } from './details.js';
 import { createListener } from './listener.js';
+import { fillLanguages } from './languages-menu.js';
 import { createPlayer } from './player.js';
+import { setMood } from './sharma.js';
 import { $, api, explain, make } from './ui.js';
 
 const STORE = 'rishta-facts';
@@ -26,10 +29,18 @@ let answer = null;
 let asking = 0;
 let turns = [];
 let wakeLock = null;
+let choices = null;
+let skipAhead = () => {};
 let outputs = [];
 
 const say = (text) => { $('status').textContent = text; };
 const fail = (error) => { $('error').textContent = explain(error); };
+// Anything new makes earlier work out of date, and stops it waiting for a voice that will not finish.
+function nextTurn() {
+  skipAhead();
+  asking += 1;
+  return asking;
+}
 const calm = () => { $('error').textContent = ''; };
 
 const toBase64 = (blob) => new Promise((resolve, reject) => {
@@ -62,6 +73,7 @@ function whispering() {
   say('Listen to your earphones');
 }
 function yourTurn() {
+  setMood(70);
   listener?.mute(false);
   if (!$('live').hidden) say(answer?.kind === 'answer' ? 'Your turn. Say it your way.' : 'Your turn');
 }
@@ -70,13 +82,20 @@ const idle = () => say(listener ? 'Listening for a question' : 'Paused. Nothing 
 function show(result) {
   answer = result;
   turns.push({ heard: result.heard, line: result.line, kind: result.kind, language: result.language });
-  $('heard').textContent = `They asked: ${result.heard}`;
+  $('heard').textContent = result.heard;
+  $('heard').lang = result.language ?? '';
+  setMood(35);
   $('kind').textContent = result.kind === 'answer' ? 'Say this' : 'Not in your details, so only you know';
   $('answer').textContent = result.line ?? 'Answer this in your own words.';
   $('answer').lang = result.kind === 'answer' ? result.language ?? '' : '';
   $('sayAs').textContent = $('means').textContent = '';
-  $('options').replaceChildren();
+  clearChoices();
   $('repeat').disabled = true;
+}
+function clearChoices() {
+  choices = null;
+  listener?.expectNumber(false);
+  $('options').replaceChildren();
 }
 
 async function translate(turn, { heard, line, language }) {
@@ -84,7 +103,7 @@ async function translate(turn, { heard, line, language }) {
   if (turn !== asking) return;
   if (sayAs) $('sayAs').textContent = sayAs;
   if (means) $('means').textContent = `It means: ${means}`;
-  if (asked) $('heard').textContent += ` (${asked})`;
+  if (asked) $('heard').append(make('small', { textContent: asked, lang: '' }));
 }
 
 // Keeps a chosen answer, so the same question is covered next time.
@@ -99,37 +118,46 @@ function remember(question, meaning) {
   showCover();
 }
 
-// Offers honest ways to answer. Nothing is spoken until the guest picks the one that is true.
-async function suggest(turn, { heard, language }) {
+// Reads out two or three honest ways to answer, in the guest's language. They pick the one that is true.
+async function suggest(turn, { heard, language }, explained) {
   $('options').replaceChildren(make('p', { className: 'note', textContent: 'Finding ways to answer…' }));
   const { speaksAs, understands, theySpeak, phone, ...facts } = details;
   const result = await api('/api/earpiece/suggest', { json: { heard, language, understands, speaksAs, facts } }).catch(() => null);
   if (turn !== asking) return;
-  if (!result?.options.length) return void $('options').replaceChildren();
+  if (!result?.options.length) {
+    clearChoices();
+    await explained;
+    if (turn === asking) yourTurn();
+    return;
+  }
+  choices = result.options.map((option) => () => choose(option, heard, result.language));
+  listener?.expectNumber(true);
   $('options').replaceChildren(
-    make('p', { className: 'note', textContent: result.rude ? 'You do not have to answer that' : 'Tap the one that is true to hear it' }),
-    ...result.options.map((option) => make('button', {
+    make('p', { className: 'note', textContent: result.rude ? 'You do not have to answer that' : 'Say the number or tap the one that is true' }),
+    ...result.options.map((option, i) => make('button', {
       type: 'button',
       className: 'option',
-      onclick: () => choose(option, heard, result.language),
-    }, ...(option.means === option.say ? [] : [make('small', { textContent: option.means })]), make('span', { textContent: option.say, lang: result.language }))),
+      onclick: choices[i],
+    }, make('b', { textContent: i + 1 }), make('span', { textContent: option.means }), ...(option.means === option.say ? [] : [make('small', { textContent: option.say, lang: result.language })]))),
   );
+  const own = details.understands === 'en-IN' ? 'en-IN' : 'hi-IN';
+  await speak(turn, '/api/earpiece/say', { line: readAloud(result.options, own), language: own, brisk: true }, { finished: explained });
 }
 
 async function choose(option, heard, language) {
-  const turn = ++asking;
+  const turn = nextTurn();
   answer = { ...answer, line: option.say, kind: 'answer', language };
   $('kind').textContent = 'Say this';
   $('answer').textContent = option.say;
   $('answer').lang = language;
-  $('options').replaceChildren();
+  clearChoices();
   if (option.isFact) remember(heard, option.means);
   translate(turn, { heard: '', line: option.say, language }).catch(() => {});
   await speak(turn, '/api/earpiece/say', { line: option.say, language });
 }
 
 // Sends one request, waits until `finished`, then plays the voice as it arrives.
-async function speak(turn, path, body, { finished = Promise.resolve(), signal, onResult = () => true } = {}) {
+async function speak(turn, path, body, { finished = Promise.resolve(), signal, onResult = () => true, onSpoken = yourTurn } = {}) {
   const late = new AbortController();
   const timer = setTimeout(() => late.abort(new DOMException('', 'TimeoutError')), REPLY_MS);
   const dropped = () => late.abort(signal.reason);
@@ -155,9 +183,9 @@ async function speak(turn, path, body, { finished = Promise.resolve(), signal, o
     if (turn !== asking) return void reader.cancel();
     calm();
     if (!onResult(result)) return void reader.cancel();
-    if (!result.spoken) return yourTurn();
+    if (!result.spoken) return onSpoken();
     whispering();
-    const voice = player.start(yourTurn);
+    const voice = player.start(onSpoken);
     try {
       voice.push(bytes.subarray(split + 1));
       for (let part = await reader.read(); !part.done; part = await reader.read()) voice.push(part.value);
@@ -178,7 +206,7 @@ async function speak(turn, path, body, { finished = Promise.resolve(), signal, o
 
 // Says one of the guest's own questions in the language the family speaks.
 function askThem(text) {
-  const turn = ++asking;
+  const turn = nextTurn();
   const language = turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands);
   say('Getting your question…');
   return speak(turn, '/api/earpiece/say', { line: text, from: 'en-IN', language }, {
@@ -189,7 +217,7 @@ function askThem(text) {
       $('answer').textContent = line;
       $('answer').lang = language;
       $('sayAs').textContent = $('means').textContent = '';
-      $('options').replaceChildren();
+      clearChoices();
       scrollTo(0, 0);
       translate(turn, { heard: '', line, language }).catch(() => {});
       return true;
@@ -198,20 +226,36 @@ function askThem(text) {
 }
 
 function ask(question, options) {
-  const turn = ++asking;
+  const turn = nextTurn();
+  // Once they know what was asked, the choices follow straight on.
+  let done;
+  const explained = new Promise((resolve) => { done = resolve; });
+  skipAhead = done;
+  let offering = false;
   const { speaksAs, understands, theySpeak, ...facts } = details;
   return speak(turn, '/api/earpiece', {
-    ...question, facts, speaksAs, understands, theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
+    // The guest may be saying a number in their own language.
+    ...question, facts, speaksAs, understands, theySpeak: choices ? '' : theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
   }, {
     ...options,
+    onSpoken: () => (offering && turn === asking ? done() : yourTurn()),
     onResult(result) {
+      const picked = question.audio && choices?.[numberSaid(result.heard)];
+      if (picked) {
+        picked();
+        return false;
+      }
       if (!result.asked) {
-        idle();
+        if (choices) say('Say the number or tap your answer');
+        else idle();
         if (question.text) $('error').textContent = 'That did not sound like a question for you. Try wording it another way.';
         return false;
       }
       show(result);
-      if (result.kind === 'answer') { if (result.language) translate(turn, result).catch(() => {}); } else suggest(turn, result);
+      if (result.kind === 'answer') { if (result.language) translate(turn, result).catch(() => {}); } else {
+        offering = true;
+        suggest(turn, result, explained);
+      }
       return true;
     },
   });
@@ -239,7 +283,7 @@ const hearing = {
   onResume() {
     guess?.abort.abort();
     guess = null;
-    asking += 1;
+    nextTurn();
     idle();
   },
   onEnd() {
@@ -255,7 +299,7 @@ function stopListening() {
   listener = null;
   guess?.abort.abort();
   guess = null;
-  asking += 1;
+  nextTurn();
   player?.stop();
   $('level').firstElementChild.style.width = 0;
 }
@@ -280,6 +324,7 @@ async function listen(deviceId) {
     const next = await createListener({ deviceId, ...hearing });
     if ($('live').hidden) return next.stop();
     listener = next;
+    listener.expectNumber(Boolean(choices));
     $('pause').textContent = 'Pause';
     idle();
     outputs = await speakers();
@@ -325,7 +370,7 @@ function start(values, isSample) {
   $('sampleNote').hidden = !isSample;
   $('heard').textContent = 'Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.';
   $('kind').textContent = $('answer').textContent = $('sayAs').textContent = $('means').textContent = '';
-  $('options').replaceChildren();
+  clearChoices();
   $('repeat').disabled = true;
   go('live');
   keepAwake();
@@ -374,6 +419,9 @@ $('typed').onsubmit = (event) => {
   ask({ text });
   event.target.reset();
 };
+addEventListener('keydown', ({ key, target }) => {
+  if (!$('live').hidden && !target.matches('input, select, textarea')) choices?.[Number(key) - 1]?.();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || $('live').hidden) return;
   player?.unlock();
@@ -444,6 +492,8 @@ $('replyCopy').onclick = async () => {
   }
 };
 
+fillLanguages(form.elements.theySpeak);
+fillLanguages($('replyLanguage'), 'hi-IN');
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
   for (const [name, value] of Object.entries(saved)) if (form.elements[name]) form.elements[name].value = value;

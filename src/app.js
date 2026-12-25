@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { debrief } from './debrief.js';
-import { isLanguage, readFacts, readPhone } from './earpiece.js';
+import { isLanguage } from '../public/languages.js';
+import { readFacts, readPhone } from './earpiece.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
 import { explainAnswer } from './meaning.js';
 import * as rules from './meeting.js';
@@ -159,11 +160,11 @@ export function createApp({ sarvam, whisper, details, introduction, call, whispe
       return sendJson(response, 200, await suggestAnswers(sarvam, { ...body, facts: readFacts(body.facts) }));
     }
     if (request.method === 'POST' && pathname === '/api/earpiece/say') {
-      const { line: given, language, from = language } = await readJson(request);
+      const { line: given, language, from = language, brisk } = await readJson(request);
       const text = String(given ?? '').trim().slice(0, 300);
       if (!isLanguage(language) || !isLanguage(from) || !text) throw new HttpError(400, 'There is nothing to say');
       const line = from === language ? text : await sarvam.translate(text, from, language);
-      const audio = await sarvam.speakStream(line, { speaker: whisperVoice, language });
+      const audio = await sarvam.speakStream(line, { speaker: whisperVoice, language, pace: brisk ? 1.2 : 1 });
       return sendWhisper(response, { line, language, audio });
     }
     if (request.method === 'POST' && pathname === '/api/earpiece/warm') {

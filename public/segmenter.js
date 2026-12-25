@@ -2,6 +2,7 @@
 const EARLY_MS = 450;
 const PAUSE_MS = 900;
 const MIN_SPEECH_MS = 350;
+const MIN_NUMBER_MS = 120; // "Two" is shorter than any question.
 const MAX_CLIP_MS = 25_000;
 const LEAD_IN_MS = 300;
 const MIN_LEVEL = 0.008;
@@ -14,6 +15,7 @@ export function createSegmenter({ sampleRate, onStart = () => {}, onEarly, onRes
   let speechStart = null;
   let speechEnd = 0;
   let early = false;
+  let shortest = MIN_SPEECH_MS;
 
   const clear = () => { blocks = []; length = 0; speechStart = null; early = false; };
 
@@ -44,7 +46,7 @@ export function createSegmenter({ sampleRate, onStart = () => {}, onEarly, onRes
     }
     const quiet = inMs(length - speechEnd);
     const full = inMs(length) >= MAX_CLIP_MS;
-    const enough = inMs(speechEnd - speechStart) > MIN_SPEECH_MS;
+    const enough = inMs(speechEnd - speechStart) > shortest;
     if (enough && !early && (quiet >= EARLY_MS || full)) { early = true; onEarly(clip()); }
     if (quiet >= PAUSE_MS || full) {
       const complete = early;
@@ -53,5 +55,5 @@ export function createSegmenter({ sampleRate, onStart = () => {}, onEarly, onRes
     }
   }
 
-  return { push, clear() { if (early) onResume(); clear(); } };
+  return { push, expectNumber(value) { shortest = value ? MIN_NUMBER_MS : MIN_SPEECH_MS; }, clear() { if (early) onResume(); clear(); } };
 }

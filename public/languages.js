@@ -1,0 +1,13 @@
+// Every language the app knows, shared by the browser and the server.
+// `voice` marks one that Sarvam has no public voice for yet: a neighbouring language's voice reads it, with that accent.
+export const LANGUAGES = {
+  'hi-IN': { name: 'Hindi' }, 'en-IN': { name: 'English' }, 'bn-IN': { name: 'Bengali' }, 'ta-IN': { name: 'Tamil' },
+  'te-IN': { name: 'Telugu' }, 'mr-IN': { name: 'Marathi' }, 'gu-IN': { name: 'Gujarati' }, 'kn-IN': { name: 'Kannada' },
+  'ml-IN': { name: 'Malayalam' }, 'pa-IN': { name: 'Punjabi' }, 'od-IN': { name: 'Odia' },
+  'as-IN': { name: 'Assamese', voice: 'bn-IN' }, 'ur-IN': { name: 'Urdu', voice: 'hi-IN' }, 'ne-IN': { name: 'Nepali', voice: 'hi-IN' },
+  'mai-IN': { name: 'Maithili', voice: 'hi-IN' }, 'kok-IN': { name: 'Konkani', voice: 'hi-IN' },
+  'doi-IN': { name: 'Dogri', voice: 'hi-IN' }, 'sd-IN': { name: 'Sindhi', voice: 'hi-IN' },
+};
+export const isLanguage = (code) => Object.hasOwn(LANGUAGES, code);
+export const languageName = (code) => LANGUAGES[code]?.name;
+export const voiceFor = (code) => LANGUAGES[code]?.voice ?? code;
