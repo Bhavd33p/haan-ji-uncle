@@ -26,7 +26,7 @@ export async function suggestAnswers(sarvam, { heard, language, understands, spe
   const result = await sarvam.chatJson({
     system: `A guest at a first meeting with a partner's family was asked something their notes do not cover. Suggest replies. Only the guest knows the truth, and they will pick the reply that is true.
 - "rude": true if the question is about caste, skin colour, weight, looks, virginity, fertility or anything else that insults the guest.
-- "serious": true if a wrong answer could mislead a family about something that matters: health, a past relationship or marriage, debts, legal trouble, or having or wanting children.
+- "serious": true if a wrong answer could mislead a family about something that matters: health, whether they ever loved, dated or married someone before, debts, legal trouble, or having or wanting children.
 - "first": the best reply. It is the one most likely to be true for this guest, modest, and good to say to a family.
 - "second": the reply with the opposite meaning, such as having something instead of not having it, or no instead of yes. Both are plain and never exaggerated: "I have a car", not "I have an expensive car".
 - "later": a polite way to leave the question for another time, giving nothing away.

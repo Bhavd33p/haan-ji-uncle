@@ -41,7 +41,7 @@ Use it openly, like an interpreter, and tell the family it is on. What they say 
 | Dictate | Turns you talking about yourself into filled-in details |
 | Content Studio | Puts your spoken introduction into the family's language, in your voice |
 | Token Factory (GLM 5.3 Flash) | Writes the look-back after the meeting |
-| Voice Agents (optional) | A free-flowing practice call with Sharma ji. Needs its own key, and has not been tested with a real call yet |
+| Voice Agents (optional) | A free-flowing practice call with Sharma ji. Needs its own key. Tested with a 40-second call in Hindi and English, using a computer voice as the guest |
 
 ## Speed and accuracy
 
@@ -102,4 +102,4 @@ Everyone who opens your link uses your Sarvam credits. `src/limits.js` caps ques
 
 ## Not tested yet
 
-Real people in a noisy room, the earpiece on a phone, how close the copied voice sounds, and the optional practice call.
+Real people in a noisy room, the earpiece on a phone, and how close the copied voice sounds.

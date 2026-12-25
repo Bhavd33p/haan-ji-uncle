@@ -15,8 +15,8 @@ export function createPlayer(rate = 24_000) {
     if (line === current && current.ended && sources.size === 0) { const done = current.onDone; current.onDone = null; done?.(); }
   }
 
-  function schedule(current, samples) {
-    const buffer = context.createBuffer(1, samples.length, rate);
+  function schedule(current, { samples, pitch }) {
+    const buffer = context.createBuffer(1, samples.length, pitch);
     buffer.copyToChannel(samples, 0);
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -43,7 +43,8 @@ export function createPlayer(rate = 24_000) {
     start(onDone) {
       const current = begin(onDone);
       return {
-        push(bytes) {
+        // `pitch` is the sample rate of this part, which a live call may change as it goes.
+        push(bytes, pitch = rate) {
           if (line !== current) return;
           const all = new Uint8Array(current.odd.length + bytes.length);
           all.set(current.odd); all.set(bytes, current.odd.length);
@@ -52,8 +53,9 @@ export function createPlayer(rate = 24_000) {
           if (even === 0) return;
           const view = new DataView(all.buffer, 0, even);
           const samples = Float32Array.from({ length: even / 2 }, (_, i) => view.getInt16(i * 2, true) / 0x8000);
-          current.chunks.push(samples);
-          schedule(current, samples);
+          const part = { samples, pitch };
+          current.chunks.push(part);
+          schedule(current, part);
         },
         end() { current.ended = true; settle(current); },
       };
@@ -65,7 +67,7 @@ export function createPlayer(rate = 24_000) {
       const current = begin(onDone);
       current.chunks = chunks;
       current.ended = true;
-      chunks.forEach((samples) => schedule(current, samples));
+      chunks.forEach((part) => schedule(current, part));
       return true;
     },
   };

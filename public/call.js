@@ -37,23 +37,27 @@ function end(message, problem = '') {
   setMood(isStarted ? 65 : 50);
 }
 
+// He has picked up. Some calls send his voice before saying they are connected.
+function pickUp(current) {
+  if (current.isStarted) return;
+  clearTimeout(current.connecting);
+  current.isStarted = true;
+  $('callStatus').textContent = 'You are with Sharma ji';
+  const started = Date.now();
+  current.timer = setInterval(() => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    $('callTime').textContent = `${clock(seconds)} of ${clock(LIMIT_S)}`;
+    if (seconds >= LIMIT_S) end('Time is up. Sharma ji has another guest.');
+  }, 500);
+}
+
 function receive(current, message) {
   switch (message.type) {
-    case 'server.action.interaction_connected': {
-      clearTimeout(current.connecting);
-      current.isStarted = true;
-      $('callStatus').textContent = 'You are with Sharma ji';
-      const started = Date.now();
-      current.timer = setInterval(() => {
-        const seconds = Math.floor((Date.now() - started) / 1000);
-        $('callTime').textContent = `${clock(seconds)} of ${clock(LIMIT_S)}`;
-        if (seconds >= LIMIT_S) end('Time is up. Sharma ji has another guest.');
-      }, 500);
-      break;
-    }
+    case 'server.action.interaction_connected': pickUp(current); break;
     case 'server.media.audio_chunk':
+      pickUp(current);
       current.voice ??= current.player.start();
-      current.voice.push(decode(message.audio_base64));
+      current.voice.push(decode(message.audio_base64), message.sample_rate);
       break;
     case 'server.event.user_interrupt':
       current.player.stop();
@@ -102,7 +106,6 @@ async function start() {
       current.send({ type: 'client.action.interaction_start' });
       const capture = new AudioWorkletNode(current.context, 'capture', { numberOfOutputs: 0 });
       capture.port.onmessage = ({ data }) => {
-        if (!current.isStarted) return;
         // Silence is sent while muted, so he knows the line is still open.
         const samples = current.isMuted ? new Float32Array(data.length) : data;
         current.send({ type: 'client.media.audio_chunk', audio_base64: encode(toPcm(samples, current.context.sampleRate, RATE)), format: 'audio/wav', sample_rate: RATE });
