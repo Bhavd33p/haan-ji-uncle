@@ -1,16 +1,22 @@
 import { record } from './recorder.js';
-import { setMood } from './sharma.js';
+import { setMood, showPerson } from './sharma.js';
 import { $, api, explain, make } from './ui.js';
 
 const RAMBLE_MS = 18_000;
 const voice = new Audio();
+const PEOPLE = {
+  father: { name: 'Sharma ji', about: 'He is strict, he is funny, and he has already heard about you from the neighbours.', yes: 'Sharma ji offered you another samosa. That is a yes.' },
+  mother: { name: 'Sunita ji', about: 'She is warm, she keeps feeding you, and every sweet question is a test.', yes: 'Sunita ji is sending you home with laddoos. That is a yes.' },
+  aunty: { name: 'Pinky aunty', about: 'She asks what everyone else is only thinking, and she wants details.', yes: 'Pinky aunty is already phoning everyone. That is a yes.' },
+};
 const VERDICTS = {
-  yes: 'He offered you another samosa. That is a yes.',
-  thinking: '“We will think and call.” You know what that means.',
-  walkout: 'He ended the meeting early.',
+  yes: () => host.yes,
+  thinking: () => '“We will think and call.” You know what that means.',
+  walkout: () => `${host.name} ended the meeting early.`,
 };
 const LABELS = { direct: 'answered the question', specific: 'gave something concrete', respectful: 'stayed respectful', humble: 'did not show off' };
 
+let host = PEOPLE.father;
 let meeting = null;
 let turns = [];
 let busy = false;
@@ -34,7 +40,7 @@ function play({ audio }) {
 
 function showMood(mood) {
   $('mood').value = mood;
-  $('moodLabel').textContent = `His mood: ${mood} out of 100`;
+  $('moodLabel').textContent = `${host.name}’s mood: ${mood} out of 100`;
   setMood(mood);
 }
 
@@ -42,7 +48,7 @@ function setBusy(value, status = '') {
   busy = value;
   $('status').textContent = status;
   $('speak').disabled = value && !recording;
-  $('speak').textContent = recording ? 'I have finished' : 'Answer him';
+  $('speak').textContent = recording ? 'I have finished' : 'Answer';
   $('speak').classList.toggle('live', Boolean(recording));
 }
 
@@ -75,14 +81,14 @@ async function attempt(work) {
 }
 
 async function submit(body, type, interrupted = false) {
-  setBusy(true, 'He is thinking about that…');
+  setBusy(true, `${host.name} is thinking about that…`);
   const result = await send(`/${meeting.id}/answer${interrupted ? '?interrupted' : ''}`, body, type);
   turns.push(result.turn);
   showMood(result.mood);
   $('line').textContent = result.line;
   $('status').dataset.score = $('status').textContent = result.turn.marks ? `That answer: ${signed(result.turn.change)}` : 'That answer could not be scored.';
   if (result.verdict) showReplay(result);
-  // Not awaited, so the guest can answer over him.
+  // Not awaited, so the guest can answer over them.
   play(result);
 }
 
@@ -94,7 +100,7 @@ function speak() {
       $('line').textContent = meeting.interruption.line;
       cutOff = play(meeting.interruption);
     });
-    if (!result) throw new Error('He could not hear you. Speak a little louder.');
+    if (!result) throw new Error('Nothing was heard. Speak a little louder.');
     await cutOff;
     await submit(result.clip, result.clip.type || 'audio/webm', result.interrupted);
   });
@@ -115,7 +121,7 @@ function retryButton(index) {
       button.textContent = 'I have finished';
       try {
         const answer = await listen(() => {});
-        if (!answer) throw new Error('He could not hear you. Speak a little louder.');
+        if (!answer) throw new Error('Nothing was heard. Speak a little louder.');
         result.textContent = 'Scoring…';
         const scored = await send(`/${meeting.id}/retry/${index}`, answer.clip, answer.clip.type || 'audio/webm');
         result.textContent = `Before ${signed(scored.before)}, now ${signed(scored.change)}. ${describe(scored.marks)}`;
@@ -146,7 +152,7 @@ function coachButton(index) {
 
 function showReplay({ verdict, weakest }) {
   $('room').hidden = true;
-  $('verdict').textContent = VERDICTS[verdict];
+  $('verdict').textContent = VERDICTS[verdict]();
   $('turns').replaceChildren(...turns.map((turn, index) => {
     const worst = index === weakest && turn.change < 0;
     const item = element('li', '', worst ? 'worst' : '');
@@ -156,9 +162,9 @@ function showReplay({ verdict, weakest }) {
     actions.append(retry, coach);
     item.append(
       element('span', turn.marks ? signed(turn.change) : '–', `change${turn.change < 0 ? ' low' : ''}`),
-      element('b', worst ? `You lost him here: ${turn.question}` : turn.question),
+      element('b', worst ? `This one hurt you: ${turn.question}` : turn.question),
       element('p', `You said: ${turn.heard}`),
-      element('p', `${turn.interrupted ? 'He had to cut you off. ' : ''}${describe(turn.marks)}`, 'marks'),
+      element('p', `${turn.interrupted ? 'You were cut off for talking too long. ' : ''}${describe(turn.marks)}`, 'marks'),
       actions, result, advice,
     );
     return item;
@@ -167,13 +173,20 @@ function showReplay({ verdict, weakest }) {
   $('verdict').focus();
 }
 
+for (const choice of $('join').elements.person) {
+  choice.onchange = () => {
+    host = PEOPLE[choice.value];
+    $('about').textContent = host.about;
+    showPerson(choice.value);
+  };
+}
 $('join').onsubmit = async (event) => {
   event.preventDefault();
   const button = event.target.querySelector('button');
   const label = button.textContent;
   $('entryError').textContent = '';
   button.disabled = true;
-  button.textContent = 'He is coming to the door…';
+  button.textContent = `${host.name} is coming to the door…`;
   // Unlocks audio playback while we are inside a click.
   voice.play().catch(() => {});
   try {
@@ -199,4 +212,6 @@ $('typed').onsubmit = (event) => {
     event.target.reset();
   });
 };
+// A browser may restore the last choice after a reload.
+$('join').elements.person.forEach((choice) => { if (choice.checked) choice.onchange(); });
 $('again').onclick = () => location.reload();

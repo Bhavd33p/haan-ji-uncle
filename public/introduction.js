@@ -44,7 +44,7 @@ async function make(blob) {
   $('introRecord').disabled = $('introFrom').disabled = $('introTo').disabled = true;
   try {
     say('Sending…');
-    const query = new URLSearchParams({ from: $('introFrom').value, to: $('introTo').value });
+    const query = new URLSearchParams({ from: $('introFrom').value, to: $('introTo').value, own: 'yes' });
     const { job } = await api(`/api/introduction?${query}`, { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: await asWav(blob) });
     say('Making it in your voice. This takes about a minute, so keep this page open.');
     progress(0.03);
@@ -65,6 +65,7 @@ async function make(blob) {
 }
 
 $('introRecord').onclick = () => {
+  if (!$('introOwn').checked) { $('introOwn').focus(); return say('Tick the box first: record only your own voice.'); }
   if ($('introFrom').value === $('introTo').value) return say('Choose two different languages.');
   return toggleRecording($('introRecord'), {
     limitMs: LIMIT_MS,

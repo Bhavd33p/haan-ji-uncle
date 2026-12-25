@@ -4,9 +4,9 @@ import { HttpError } from './http.js';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const RULES = {
-  ask: { window: MINUTE, each: 120, all: 1200 },
-  introduction: { window: DAY, each: 5, all: 60 },
-  call: { window: DAY, each: 8, all: 80 },
+  ask: { window: MINUTE, each: 60, all: 120 },
+  introduction: { window: DAY, each: 3, all: 20 },
+  call: { window: DAY, each: 3, all: 20 },
 };
 const MESSAGES = {
   ask: 'Too many questions at once. Wait a minute and try again.',

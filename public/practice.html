@@ -26,16 +26,20 @@
 <section id="entry" class="split">
   <div class="uncle" data-sharma></div>
   <div>
-    <h1>Meet Sharma ji</h1>
-    <p class="lead">He is strict, he is funny, and he has already heard about you from the neighbours.</p>
+    <h1>Meet the family</h1>
     <form id="join" class="choice">
-      <h2>Six questions, with a score</h2>
-      <p>He cuts you off if you ramble. Afterwards, see where you lost him and try that answer again.</p>
+      <fieldset class="people"><legend>Who do you want to face?</legend>
+        <label><input type="radio" name="person" value="father" checked> <span><b>Sharma ji</b>The strict father</span></label>
+        <label><input type="radio" name="person" value="mother"> <span><b>Sunita ji</b>The sweet mother</span></label>
+        <label><input type="radio" name="person" value="aunty"> <span><b>Pinky aunty</b>The nosy relative</span></label>
+      </fieldset>
+      <p id="about">He is strict, he is funny, and he has already heard about you from the neighbours.</p>
+      <p>Six questions. Ramble and you get cut off. Afterwards, see which answer hurt you and try it again.</p>
       <label>Your name <input name="name" maxlength="40" autocomplete="given-name" required></label>
       <button>Ring the doorbell</button>
     </form>
     <div id="callChoice" class="choice" hidden>
-      <h2>A real conversation</h2>
+      <h2>Or call Sharma ji</h2>
       <p>Talk to him freely for up to five minutes, in any of 11 languages. He follows up on what you say and tells you how you did.</p>
       <button id="callStart" class="plain">Call him</button>
     </div>
@@ -45,15 +49,15 @@
 <section id="room" class="split" hidden>
   <div class="uncle" data-sharma></div>
   <div>
-    <label id="moodLabel" for="mood">His mood</label><meter id="mood" min="0" max="100" low="35" high="65" optimum="100"></meter>
+    <label id="moodLabel" for="mood">Mood</label><meter id="mood" min="0" max="100" low="35" high="65" optimum="100"></meter>
     <p id="line" class="speech" lang="hi" aria-live="polite"></p>
     <p id="status" class="note" role="status"></p>
-    <button id="speak" class="big">Answer him</button>
+    <button id="speak" class="big">Answer</button>
     <form id="typed"><label>No microphone? Type it <input name="text" maxlength="1500" autocomplete="off"></label><button class="plain">Send</button></form>
     <p id="error" class="error" role="alert"></p>
   </div>
 </section>
-<section id="replay" class="sheet" hidden><h1 id="verdict" tabindex="-1"></h1><ol id="turns"></ol><button id="again">Meet him again</button></section>
+<section id="replay" class="sheet" hidden><h1 id="verdict" tabindex="-1"></h1><ol id="turns"></ol><button id="again">Meet the family again</button></section>
 <section id="call" class="split" hidden>
   <div class="uncle" data-sharma></div>
   <div>

@@ -2,7 +2,7 @@
 
 Help for the day you meet the person you may marry, and their family.
 
-- **Before:** practise with Sharma ji, who asks six questions, cuts you off when you ramble and scores each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
+- **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
 - **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
 
@@ -17,16 +17,16 @@ Help for the day you meet the person you may marry, and their family.
 - **No dowry.** That question always gets a firm refusal.
 - **Quiet when it should be.** If your earphones disconnect, it stops, so an answer isn't played to the room.
 
-Tell the family you are using it. What they say is sent to Sarvam to be understood.
+Use it openly, like an interpreter, and tell the family it is on. What they say is sent to Sarvam to be understood.
 
 ## How it uses Sarvam
 
 | Product | Job |
 |---|---|
 | Saaras v4 | Hears the question and detects its language |
-| Sarvam 105B | Decides if it was a question, writes the answer, suggests honest replies to new questions, shows how to pronounce them; plays Sharma ji and coaches you in practice |
+| Sarvam 105B | Decides if it was a question, writes the answer, suggests honest replies to new questions, shows how to pronounce them; plays the practice family and coaches you |
 | Prism | Checks every answer against your facts and the question; marks practice answers |
-| Bulbul v4 Flash | Whispers the answer, streamed; gives Sharma ji his voice |
+| Bulbul v4 Flash | Whispers the answer, streamed; gives the practice family their voices |
 | Sarvam Translate | Shows what your answer means, as a second opinion from a different model |
 | Document AI | Reads a biodata |
 | Dictate | Turns you talking about yourself into filled-in details |
@@ -78,11 +78,17 @@ For the optional practice call, create an agent and a key in Sarvam Voice Agents
 
 Browsers allow the microphone only on `localhost` or HTTPS. If you wear earphones with a microphone, pick the phone's or laptop's own microphone so it hears the other person.
 
+## Put it online
+
+`render.yaml` describes the app for [Render](https://render.com): connect the repo as a Blueprint and enter the keys when asked. Any host that runs Node works with `node src/server.js`. Run one instance, because practice meetings are kept in memory.
+
+Everyone who opens your link uses your Sarvam credits. `src/limits.js` caps questions, introductions and calls, for each visitor and in total.
+
 ## Privacy
 
 - **Your details** stay in your browser and are sent with each question. Your phone number is never put in a prompt; it is only turned into speech when someone asks for it.
 - **Recordings and biodatas** go to Sarvam. The app does not store them.
-- **Your introduction** is sent to Sarvam to copy your voice. Record only yourself.
+- **Your introduction** is sent to Sarvam to copy your voice. You must confirm that it is your own voice.
 - **Practice** keeps its transcript in memory for up to an hour and never writes it to disk.
 
 ## Not tested yet

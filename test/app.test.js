@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
-import { createFather } from '../src/father.js';
-import { QUESTIONS } from '../src/meeting.js';
+import { PEOPLE } from '../src/people.js';
 import { createSarvam } from '../src/sarvam.js';
 
 let server;
@@ -10,6 +9,7 @@ let base;
 let broken = '';
 let score = 0.9;
 
+const QUESTIONS = PEOPLE.father.questions;
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { status });
 async function fakeSarvam(url, options) {
   if (broken && url.endsWith(broken)) return reply({ error: { message: 'busy' } }, 503);
@@ -25,7 +25,7 @@ async function fakeSarvam(url, options) {
 
 before(async () => {
   const sarvam = createSarvam({ apiKey: 'test', fetchImpl: fakeSarvam });
-  server = createApp({ sarvam, father: createFather({ sarvam, voice: 'v', log() {} }), log() {} });
+  server = createApp({ sarvam, log() {} });
   await new Promise((resolve) => server.listen(0, resolve));
   base = `http://127.0.0.1:${server.address().port}/api/meetings`;
 });
@@ -79,4 +79,11 @@ test('a full meeting reaches a verdict, coaching and a retry', async () => {
   const retry = await (await post(`/${id}/retry/${last.weakest}`, clip)).json();
   assert.ok(retry.change > retry.before);
   assert.equal((await post(`/${id}/answer`, clip)).status, 409);
+});
+
+test('each person asks their own questions in their own voice, and a stranger is refused', async () => {
+  const { opening } = await (await post('', { name: 'Asha', person: 'mother' })).json();
+  assert.ok(opening.line.endsWith(PEOPLE.mother.questions[0]));
+  assert.equal(new Set(Object.values(PEOPLE).map(({ voice }) => voice)).size, 3);
+  assert.equal((await post('', { name: 'Asha', person: 'toString' })).status, 400);
 });

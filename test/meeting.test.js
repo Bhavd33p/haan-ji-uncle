@@ -20,7 +20,7 @@ test('an unscored answer leaves the mood alone', () => {
 
 test('the meeting ends after the last question with a yes', () => {
   const meeting = rules.createMeeting({ name: 'A' });
-  for (const _ of rules.QUESTIONS) say(meeting, all(0.7));
+  for (const _ of rules.questionsFor(meeting)) say(meeting, all(0.7));
   assert.ok(meeting.done);
   assert.equal(rules.verdict(meeting), 'yes');
 });
@@ -37,4 +37,9 @@ test('the weakest scored answer is found', () => {
   const meeting = rules.createMeeting({ name: 'A' });
   [all(0.8), null, all(0.2), all(0.4)].forEach((marks) => say(meeting, marks));
   assert.equal(rules.weakestTurn(meeting), 2);
+});
+
+test('a polite answer that dodges the question still loses ground', () => {
+  assert.ok(rules.moodChange({ direct: 0.1, specific: 1, respectful: 1, humble: 1 }, false) < 0);
+  assert.ok(rules.moodChange({ direct: 0.9, specific: 0.2, respectful: 1, humble: 1 }, false) > 0);
 });

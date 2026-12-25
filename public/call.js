@@ -1,6 +1,6 @@
 // A live conversation with the Sharma ji agent on Sarvam Voice Agents.
 import { createPlayer } from './player.js';
-import { setMood } from './sharma.js';
+import { setMood, showPerson } from './sharma.js';
 import { $, api, explain, make, openMicrophone } from './ui.js';
 import { toPcm } from './wav.js';
 
@@ -75,6 +75,7 @@ async function start() {
   if (call) return;
   const current = { player: createPlayer(RATE), isStarted: false, isMuted: false };
   call = current;
+  showPerson('father');
   current.player.unlock();
   for (const id of ['entry', 'callAgain', 'callBack']) $(id).hidden = true;
   $('call').hidden = $('mute').hidden = $('hangUp').hidden = false;

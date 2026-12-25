@@ -1,0 +1,25 @@
+# One small server. Practice meetings are kept in memory, so run a single instance.
+services:
+  - type: web
+    name: haan-ji-uncle
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: "true"
+    startCommand: node src/server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: VOICE_AGENTS_API_KEY
+        sync: false
+      - key: VOICE_AGENTS_ORG
+        sync: false
+      - key: VOICE_AGENTS_WORKSPACE
+        sync: false
+      - key: VOICE_AGENTS_AGENT
+        sync: false

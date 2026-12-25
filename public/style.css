@@ -143,3 +143,6 @@ meter { width: 100%; height: 22px; margin: 4px 0 18px; }
 .asked::after { content: " \2713"; } .more h3 { font-size: 20px; margin: 14px 0 0; }
 .reply { background: var(--pale); border-radius: 14px; padding: 22px; margin-top: 34px; } #lists + .reply h2 { font-size: 26px; margin-bottom: 6px; }
 #replyText { font-size: 21px; font-weight: 500; white-space: pre-line; } #replyText:empty, #replyMeans:empty { display: none; }
+.people { background: none; padding: 0; gap: 10px; } .people legend { margin-bottom: 4px; } .people label { position: relative; display: block; cursor: pointer; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 12px; font-weight: 400; align-self: stretch; line-height: 1.3; }
+.people input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; } .people b { display: block; font: 700 19px/1.2 var(--title); } .people label:has(:checked) { background: var(--haldi); border-color: var(--plum); } .people label:has(:focus-visible) { outline: 3px solid var(--rani); outline-offset: 2px; }
+.tick { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 18px; font-weight: 500; } .tick input { flex: none; width: 24px; height: 24px; min-height: 0; accent-color: var(--rani); }

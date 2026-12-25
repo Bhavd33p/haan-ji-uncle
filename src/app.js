@@ -8,6 +8,8 @@ import { isLanguage, readFacts, readPhone } from './earpiece.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
 import { explainAnswer } from './meaning.js';
 import * as rules from './meeting.js';
+import { createHost } from './host.js';
+import { PEOPLE } from './people.js';
 import { SarvamError } from './sarvam.js';
 import { writeMessage } from './message.js';
 import { suggestAnswers } from './suggest.js';
@@ -29,7 +31,7 @@ const UPSTREAM = {
 // Keeps his reaction from running into the next question when it is spoken.
 const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
 
-export function createApp({ sarvam, father, whisper, details, introduction, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
+export function createApp({ sarvam, whisper, details, introduction, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
   const meetings = new Map();
 
   async function hear(request) {
@@ -41,38 +43,42 @@ export function createApp({ sarvam, father, whisper, details, introduction, call
       if (audio.length === 0) throw new HttpError(400, 'The recording is empty');
       heard = (await sarvam.transcribe(audio, type)).text;
     } else throw new HttpError(415, 'Send a recording');
-    if (!heard.trim()) throw new HttpError(422, 'He could not hear you. Speak a little louder.');
+    if (!heard.trim()) throw new HttpError(422, 'Nothing was heard. Speak a little louder.');
     return heard.trim();
   }
 
   async function open(request) {
     for (const [id, meeting] of meetings) if (now() - meeting.touched > MEETING_TTL_MS) meetings.delete(id);
-    if (meetings.size >= MAX_MEETINGS) throw new HttpError(503, 'Sharma ji is busy. Try again soon.');
-    const name = String((await readJson(request)).name ?? '').trim().slice(0, 40);
+    if (meetings.size >= MAX_MEETINGS) throw new HttpError(503, 'The family is busy. Try again soon.');
+    const body = await readJson(request);
+    const name = String(body.name ?? '').trim().slice(0, 40);
+    const person = Object.hasOwn(PEOPLE, body.person ?? 'father') ? body.person ?? 'father' : null;
+    if (!person) throw new HttpError(400, 'Choose who to practise with');
     if (!name) throw new HttpError(400, 'Enter your name');
     const id = randomUUID();
-    const meeting = { ...rules.createMeeting({ name }), touched: now() };
+    const meeting = { ...rules.createMeeting({ name, person }), touched: now() };
     meetings.set(id, meeting);
     const [opening, interruption] = await Promise.all([
-      father.say(`आइए ${name}, बैठिए। चाय लीजिए। ${rules.currentQuestion(meeting)}`),
-      father.say(rules.INTERRUPTION),
+      hosts[person].say(`आइए ${name}, ${PEOPLE[person].welcome} ${rules.currentQuestion(meeting)}`),
+      hosts[person].say(PEOPLE[person].interruption),
     ]);
-    return { id, mood: meeting.mood, total: rules.QUESTIONS.length, opening, interruption };
+    return { id, mood: meeting.mood, total: rules.questionsFor(meeting).length, opening, interruption };
   }
 
   async function answer(meeting, request, interrupted) {
+    const host = hosts[meeting.person];
     if (meeting.done) throw new HttpError(409, 'This meeting is over');
     const question = rules.currentQuestion(meeting);
     const heard = await hear(request);
-    const last = meeting.turns.length === rules.QUESTIONS.length - 1;
+    const last = meeting.turns.length === rules.questionsFor(meeting).length - 1;
     const [marks, reaction] = await Promise.all([
-      father.mark(question, heard),
-      last ? null : father.react(question, heard, meeting.mood),
+      host.mark(question, heard),
+      last ? null : host.react(question, heard, meeting.mood),
     ]);
     const turn = rules.recordAnswer(meeting, { heard, marks, interrupted });
     const verdict = meeting.done ? rules.verdict(meeting) : null;
-    const words = verdict ? await father.close(heard, verdict) : `${asSentence(reaction)} ${rules.currentQuestion(meeting)}`;
-    return { turn, mood: meeting.mood, verdict, weakest: verdict && rules.weakestTurn(meeting), ...(await father.say(words)) };
+    const words = verdict ? await host.close(heard, verdict) : `${asSentence(reaction)} ${rules.currentQuestion(meeting)}`;
+    return { turn, mood: meeting.mood, verdict, weakest: verdict && rules.weakestTurn(meeting), ...(await host.say(words)) };
   }
 
   function findTurn(meeting, index) {
@@ -84,14 +90,14 @@ export function createApp({ sarvam, father, whisper, details, introduction, call
   async function retry(meeting, request, index) {
     const before = findTurn(meeting, index);
     const heard = await hear(request);
-    const marks = await father.mark(before.question, heard);
+    const marks = await hosts[meeting.person].mark(before.question, heard);
     if (!marks) throw new HttpError(502, 'Scoring is not available. Try again.');
     return { heard, marks, change: rules.moodChange(marks, false), before: before.change };
   }
 
   // One request at a time, so a double tap cannot answer two questions.
   async function exclusively(meeting, work) {
-    if (meeting.busy) throw new HttpError(409, 'He is still thinking');
+    if (meeting.busy) throw new HttpError(409, 'The last answer is still being heard');
     meeting.busy = true;
     try {
       return await work();
@@ -135,6 +141,7 @@ export function createApp({ sarvam, father, whisper, details, introduction, call
   }
 
   // Behind a host's proxy the last address is the one the proxy itself saw; earlier ones can be made up.
+  const hosts = Object.fromEntries(Object.keys(PEOPLE).map((person) => [person, createHost({ sarvam, person, log })]));
   const visitor = (request) => (trustProxy && request.headers['x-forwarded-for']?.split(',').at(-1).trim()) || request.socket.remoteAddress;
 
   async function route(request, response) {
@@ -167,6 +174,7 @@ export function createApp({ sarvam, father, whisper, details, introduction, call
     if (request.method === 'POST' && pathname === '/api/debrief') return sendJson(response, 200, await debrief(sarvam, await readJson(request, 100_000)));
     if (request.method === 'POST' && pathname === '/api/message') return sendJson(response, 200, await writeMessage(sarvam, await readJson(request)));
     if (request.method === 'POST' && pathname === '/api/introduction') {
+      if (searchParams.get('own') !== 'yes') throw new HttpError(400, 'Confirm that this is your own voice');
       spend('introduction', visitor(request));
       const languages = { from: searchParams.get('from'), to: searchParams.get('to') };
       return sendJson(response, 202, await introduction.start(await readBody(request, MAX_AUDIO_BYTES), languages));
@@ -182,7 +190,7 @@ export function createApp({ sarvam, father, whisper, details, introduction, call
       const work = {
         answer: () => answer(meeting, request, searchParams.has('interrupted')),
         retry: () => retry(meeting, request, index),
-        coach: () => father.coach(findTurn(meeting, index)),
+        coach: () => hosts[meeting.person].coach(findTurn(meeting, index)),
       }[action];
       return sendJson(response, 200, await exclusively(meeting, work));
     }
