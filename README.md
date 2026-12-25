@@ -1,5 +1,7 @@
 # Haan Ji Uncle
 
+**[Watch the 81-second tutorial](docs/tutorial.mp4)**: the family asks in five languages, the earphones whisper, and he answers in the same language.
+
 Help for the day you meet the person you may marry, and their family.
 
 - **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
