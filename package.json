@@ -1,7 +1,7 @@
 {
-  "name": "rishta-simulator",
+  "name": "haan-ji-uncle",
   "version": "0.1.0",
-  "description": "Practise your first rishta meeting by voice",
+  "description": "Live earpiece and voice practice for your first rishta meeting",
   "type": "module",
   "private": true,
   "engines": { "node": ">=20.6" },

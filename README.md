@@ -1,4 +1,4 @@
-# Rishta Simulator
+# Haan Ji Uncle
 
 Help for your first rishta meeting, in two parts:
 

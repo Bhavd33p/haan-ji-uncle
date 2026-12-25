@@ -9,4 +9,4 @@ if (!SARVAM_API_KEY) console.warn('SARVAM_API_KEY is empty: typed answers work, 
 
 const sarvam = createSarvam({ apiKey: SARVAM_API_KEY });
 createApp({ sarvam, details: createDetails({ sarvam }), father: createFather({ sarvam, voice: FATHER_VOICE }), whisper: createEarpiece({ sarvam, voice: WHISPER_VOICE }) })
-  .listen(PORT, () => console.log(`Rishta Simulator is ready on port ${PORT}`));
+  .listen(PORT, () => console.log(`Haan Ji Uncle is ready on port ${PORT}`));
