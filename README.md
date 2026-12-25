@@ -5,7 +5,7 @@
 Help for the day you meet the person you may marry, and their family.
 
 - **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
-- **During:** anyone in the room asks "kitna kamate ho?" in one of 11 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
+- **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
 
 ## Languages
