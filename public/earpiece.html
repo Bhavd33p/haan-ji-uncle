@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Rishta">
+<title>Rishta earpiece</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="earpiece.js"></script>
+</head>
+<body>
+<main class="ear">
+  <section id="setup">
+    <h1>Rishta earpiece</h1>
+    <p>Uncle ji asks in any language. You hear a short answer in your earphones, then say it yourself.</p>
+    <form id="facts">
+      <p>It answers only from what you write here, so keep it true.</p>
+      <div class="fill">
+        <label class="file">Fill from a biodata <input id="biodata" type="file" accept="application/pdf,image/jpeg,image/png"></label>
+        <button type="button" id="tell" class="plain">Tell it by voice</button>
+      </div>
+      <p id="filled" role="status"><small>A biodata or recording goes to Sarvam to be read. This app does not save it.</small></p>
+      <label>Name (optional) <input name="name" maxlength="60" autocomplete="name"></label>
+      <label>Phone number (optional) <small>read out only if they ask for it</small> <input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
+      <label>Work <textarea name="work" maxlength="300" placeholder="Software engineer at a school startup, 3 years"></textarea></label>
+      <label>Income <small>write it the way you would say it</small> <textarea name="income" maxlength="300" placeholder="Enough to run a home and save every month"></textarea></label>
+      <label>Home and city <textarea name="home" maxlength="300"></textarea></label>
+      <label>Family <textarea name="family" maxlength="300"></textarea></label>
+      <label>Future plans <textarea name="plans" maxlength="300"></textarea></label>
+      <label>Food, habits and hobbies <textarea name="habits" maxlength="300"></textarea></label>
+      <label>Anything else <textarea name="other" maxlength="300"></textarea></label>
+      <label>I speak as <select name="speaksAs"><option value="man">a man (करता हूँ)</option><option value="woman">a woman (करती हूँ)</option></select></label>
+      <label>They mostly speak <small>pick one if it keeps mishearing the language</small> <select name="theySpeak"><option value="">Any language</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="gu-IN">Gujarati</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="pa-IN">Punjabi</option><option value="en-IN">English</option></select></label>
+      <label>I understand <select name="understands"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
+      <button>Put earphones in and start</button>
+      <p><small>Your details stay in this browser. What is said nearby goes to Sarvam to be understood and is not saved by this app. Tell the family you are using it.</small></p>
+    </form>
+  </section>
+  <section id="live" hidden>
+    <p id="status" aria-live="polite"></p>
+    <div id="level"><i></i></div>
+    <p id="heard"></p>
+    <b id="kind"></b>
+    <p id="answer"></p>
+    <p id="sayAs"></p>
+    <p id="means"></p>
+    <div class="actions"><button id="repeat">Say it again</button><button id="pause" class="plain">Pause</button><button id="edit" class="plain">Edit my details</button></div>
+    <label id="micLabel" hidden>Microphone <select id="mic"></select></label>
+    <form id="typed"><label>Or type the question <input name="text" maxlength="800" autocomplete="off"></label><button class="plain">Ask</button></form>
+  </section>
+  <p id="error" role="alert"></p>
+</main>
+</body>
+</html>

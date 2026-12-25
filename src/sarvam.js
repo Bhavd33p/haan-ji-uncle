@@ -1,4 +1,5 @@
 const BASE = 'https://api.sarvam.ai';
+export const SAMPLE_RATE = 24_000;
 
 export class SarvamError extends Error {
   constructor(message, status) {
@@ -9,27 +10,38 @@ export class SarvamError extends Error {
 
 // `fetchImpl` is injectable so tests never touch the network.
 export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) {
-  async function post(path, body) {
+  async function send(path, body) {
     if (!apiKey) throw new SarvamError('SARVAM_API_KEY is not set', 401);
     const isForm = body instanceof FormData;
     const response = await fetchImpl(BASE + path, {
-      method: 'POST',
-      headers: { 'api-subscription-key': apiKey, ...(isForm ? {} : { 'content-type': 'application/json' }) },
-      body: isForm ? body : JSON.stringify(body),
+      method: body ? 'POST' : 'GET',
+      headers: { 'api-subscription-key': apiKey, ...(isForm || !body ? {} : { 'content-type': 'application/json' }) },
+      body: isForm || !body ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
       throw new SarvamError(detail.error?.message ?? `Sarvam returned ${response.status}`, response.status);
     }
-    return response.json();
+    return response;
+  }
+  const post = async (path, body) => (await send(path, body)).json();
+
+  function fileForm(file, mimeType) {
+    const type = mimeType.split(';')[0];
+    const form = new FormData();
+    form.append('file', new Blob([file], { type }), `file.${type.split('/')[1]}`);
+    return form;
   }
 
   return {
+    // Opens connections ahead of a question, because the first request after a quiet spell is slower.
+    async warm() {
+      await Promise.allSettled([1, 2].map(async () => (await send('/v2/models')).arrayBuffer()));
+    },
+
     async transcribe(audio, mimeType, language = 'unknown') {
-      const form = new FormData();
-      const type = mimeType.split(';')[0];
-      form.append('file', new Blob([audio], { type }), `clip.${type.split('/')[1]}`);
+      const form = fileForm(audio, mimeType);
       form.append('model', 'saaras:v4');
       form.append('mode', 'transcribe');
       form.append('language_code', language);
@@ -38,12 +50,13 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) 
     },
 
     // The model occasionally returns broken JSON, so one bad reply is asked for again.
-    async chatJson({ system, user, name, schema, maxTokens = 600 }) {
+    async chatJson({ system, user, name, schema, maxTokens = 600, temperature }) {
       for (let attempt = 1; ; attempt += 1) {
         const result = await post('/v2/chat/completions', {
           model: 'sarvam-105b-conversations',
           messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
           max_tokens: maxTokens,
+          temperature,
           response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } },
         });
         try {
@@ -76,6 +89,54 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000 }) 
         output_audio_codec: 'mp3',
       });
       return result.audios.join('');
+    },
+
+    // Raw 16-bit mono samples that start arriving before the whole line has been made.
+    async speakStream(text, { speaker, language = 'hi-IN' }) {
+      const response = await send('/text-to-speech/stream', {
+        text: text.slice(0, 2500),
+        model: 'bulbul:v4-flash',
+        language_code: language,
+        speaker,
+        output_audio_codec: 'linear16',
+        speech_sample_rate: SAMPLE_RATE,
+      });
+      return response.body;
+    },
+
+    async translate(text, from, to) {
+      const result = await post('/translate', {
+        input: text.slice(0, 2000), source_language_code: from, target_language_code: to, model: 'sarvam-translate:v1',
+      });
+      return result.translated_text;
+    },
+
+    // Writes an Indian language in English letters.
+    async romanise(text, from) {
+      const result = await post('/transliterate', { input: text.slice(0, 1000), source_language_code: from, target_language_code: 'en-IN' });
+      return result.transliterated_text;
+    },
+
+    // Turns up to 30 seconds of someone talking into the JSON that the rules describe.
+    async dictate(audio, mimeType, rules) {
+      const form = fileForm(audio, mimeType);
+      form.append('output_rules', rules);
+      const { output } = await post('/v2/dictate', form);
+      if (!output?.text || output.degraded) throw new SarvamError('Dictate could not finish', 502);
+      return JSON.parse(output.text.replace(/^```(?:json)?|```$/g, ''));
+    },
+
+    async extract(file, mimeType, schema, { pollMs = 1000, attempts = 60 } = {}) {
+      const form = fileForm(file, mimeType);
+      form.append('schema', JSON.stringify(schema));
+      const { job_id: id } = await post('/doc-ai/v1/job/extract', form);
+      for (let attempt = 0; attempt < attempts; attempt += 1) {
+        const { status } = await post(`/doc-ai/v1/job/${id}/status`);
+        if (status === 'completed' || status === 'partially_completed') return (await post(`/doc-ai/v1/job/${id}/results`)).result;
+        if (status === 'failed' || status === 'rejected') throw new SarvamError(`Document ${status}`, 502);
+        await new Promise((resolve) => setTimeout(resolve, pollMs));
+      }
+      throw new SarvamError('The document took too long', 504);
     },
   };
 }

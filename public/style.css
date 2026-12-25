@@ -34,3 +34,21 @@ meter { width: 100%; height: 22px; margin: 6px 0 18px; }
 #turns .actions { margin-top: 10px; }
 @media (max-width: 680px) { #room { grid-template-columns: 1fr; gap: 0; } #father { width: 190px; margin: auto; } }
 @media (prefers-reduced-motion: reduce) { #father path { transition: none; } }
+a { color: inherit; }
+#entry #other { margin: 28px 0 0; font-size: 18px; }
+.ear { max-width: 560px; }
+.ear h1 { font-size: clamp(36px, 8vw, 52px); }
+textarea, select { font: inherit; width: 100%; padding: 12px; border: 0; border-radius: 6px; background: var(--cream); color: var(--ink); }
+textarea { min-height: 52px; resize: vertical; }
+.ear small { font-weight: 400; font-size: 16px; }
+#answer { background: var(--cream); color: var(--ink); padding: 20px; border-radius: 6px; font-size: 28px; line-height: 1.35; font-weight: 600; min-height: 150px; margin: 6px 0 14px; }
+#heard { margin: 0 0 14px; min-height: 3em; }
+#level { height: 8px; background: var(--deep); border-radius: 4px; overflow: hidden; margin: 0 0 14px; }
+#level i { display: block; height: 100%; width: 0; background: var(--marigold); }
+.fill { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fill .file { background: var(--deep); padding: 12px 16px; border-radius: 6px; cursor: pointer; }
+.fill .file input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
+.fill .file:focus-within { outline: 3px solid var(--marigold); }
+#sayAs, #means { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
+#sayAs { font-weight: 600; }
+#sayAs:empty, #means:empty { display: none; }

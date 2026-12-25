@@ -1,19 +1,26 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { isLanguage, readFacts, readPhone } from './earpiece.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
+import { explainAnswer } from './meaning.js';
 import * as rules from './meeting.js';
 import { SarvamError } from './sarvam.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_AUDIO_BYTES = 2_000_000;
+const MAX_EARPIECE_BYTES = 2_800_000;
+const MAX_DOCUMENT_BYTES = 8_000_000;
+const DOCUMENTS = ['application/pdf', 'image/jpeg', 'image/png'];
 const MAX_MEETINGS = 1000;
 const MEETING_TTL_MS = 60 * 60 * 1000;
 
 // Keeps his reaction from running into the next question when it is spoken.
 const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
 
-export function createApp({ sarvam, father, now = Date.now, log = console.error }) {
+export function createApp({ sarvam, father, whisper, details, now = Date.now, log = console.error }) {
   const meetings = new Map();
 
   async function hear(request) {
@@ -84,8 +91,49 @@ export function createApp({ sarvam, father, now = Date.now, log = console.error 
     }
   }
 
+  // One thing said in the room, with the guest's facts. Nothing is kept after the reply.
+  async function earpiece(request) {
+    const body = await readJson(request, MAX_EARPIECE_BYTES);
+    let heard = { text: String(body.text ?? '').slice(0, 800), language: body.language ?? null };
+    if (body.audio) {
+      if (!/^audio\/[\w-]+/.test(body.type ?? '')) throw new HttpError(415, 'Send a recording');
+      heard = await sarvam.transcribe(Buffer.from(String(body.audio), 'base64'), body.type, isLanguage(body.theySpeak) ? body.theySpeak : undefined);
+    }
+    if (!heard.text.trim()) return { heard: '', asked: false };
+    return whisper({
+      heard: heard.text.trim(), language: heard.language, facts: readFacts(body.facts), phone: readPhone(body.facts?.phone), speaksAs: body.speaksAs, understands: body.understands, previous: body.previous,
+    });
+  }
+
+  // One line of JSON, so the words show at once, then the voice as it is made.
+  async function sendWhisper(response, { audio, ...result }) {
+    response.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    response.write(`${JSON.stringify({ ...result, spoken: Boolean(audio) })}\n`);
+    if (!audio) return response.end();
+    // The listener leaves early when the other person carries on talking.
+    return pipeline(Readable.fromWeb(audio), response).catch((error) => {
+      if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') log('whisper stopped early:', error.message);
+    });
+  }
+
+  async function readDetails(request) {
+    const type = (request.headers['content-type'] ?? '').split(';')[0];
+    const file = await readBody(request, MAX_DOCUMENT_BYTES);
+    if (file.length === 0) throw new HttpError(400, 'That file is empty');
+    if (type.startsWith('audio/')) return details.fromVoice(file, type);
+    if (!DOCUMENTS.includes(type)) throw new HttpError(415, 'Use a PDF, JPEG or PNG');
+    return details.fromDocument(file, type);
+  }
+
   async function route(request, response) {
     const { pathname, searchParams } = new URL(request.url, 'http://internal');
+    if (request.method === 'POST' && pathname === '/api/earpiece') return sendWhisper(response, await earpiece(request));
+    if (request.method === 'POST' && pathname === '/api/earpiece/meaning') return sendJson(response, 200, await explainAnswer(sarvam, await readJson(request)));
+    if (request.method === 'POST' && pathname === '/api/earpiece/warm') {
+      sarvam.warm();
+      return response.writeHead(204).end();
+    }
+    if (request.method === 'POST' && pathname === '/api/details') return sendJson(response, 200, await readDetails(request));
     if (request.method === 'POST' && pathname === '/api/meetings') return sendJson(response, 201, await open(request));
     const match = pathname.match(/^\/api\/meetings\/([\w-]{36})\/(answer|retry|coach)(?:\/(\d))?$/);
     if (match && request.method === 'POST') {

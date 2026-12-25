@@ -1,0 +1,9 @@
+{
+  "name": "Rishta Simulator",
+  "short_name": "Rishta",
+  "start_url": "earpiece.html",
+  "display": "standalone",
+  "background_color": "#2b5d6b",
+  "theme_color": "#2b5d6b",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

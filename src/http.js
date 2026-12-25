@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -21,9 +21,9 @@ export async function readBody(request, limit) {
   return Buffer.concat(chunks);
 }
 
-export async function readJson(request) {
+export async function readJson(request, limit = 10_000) {
   try {
-    return JSON.parse((await readBody(request, 10_000)).toString() || '{}');
+    return JSON.parse((await readBody(request, limit)).toString() || '{}');
   } catch (error) {
     throw error instanceof HttpError ? error : new HttpError(400, 'Invalid JSON');
   }
