@@ -1,5 +1,7 @@
 # Haan Ji Uncle
 
+**[Try it live](https://haan-ji-uncle.onrender.com)** (the first page can take up to a minute to open). Choose "Try it with sample details" on the earpiece page.
+
 **[Watch the 81-second tutorial](docs/tutorial.mp4)**: the family asks in five languages, the earphones whisper, and he answers in the same language.
 
 Help for the day you meet the person you may marry, and their family.
@@ -7,6 +9,10 @@ Help for the day you meet the person you may marry, and their family.
 - **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
 - **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
+
+| On a laptop | On a phone |
+|---|---|
+| <img src="docs/earpiece.jpg" width="560" alt="The family asks in Tamil whether the house is rented. The screen shows the answer in Tamil, how to say it and what it means."> | <img src="docs/phone.jpg" width="230" alt="The same question on a phone, with the question, answer and meaning on one screen."> |
 
 ## Languages
 

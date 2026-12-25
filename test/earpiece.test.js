@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createEarpiece, readPhone, inventsNumber, readFacts, repeats } from '../src/earpiece.js';
+import { createEarpiece, readPhone, inventsNumber, readFacts, repeats, withoutPetName } from '../src/earpiece.js';
 
 const whisperWith = (reply, spoken = [], supported = 0.9, direct = 0.9) => createEarpiece({
   voice: 'v',
@@ -98,4 +98,45 @@ test('asks again when the fact is found but the line is empty', async () => {
   const sarvam = { chatJson: async () => replies.shift(), decide: async () => ({ supported: 0.9, direct: 0.9 }), speakStream: async () => null };
   const result = await createEarpiece({ sarvam, voice: 'v' })({ heard: '?', language: 'en-IN', facts });
   assert.equal(result.line, 'About 50,000');
+});
+
+test('a pet name from the question is not said back to the family', () => {
+  assert.equal(withoutPetName('बाबू, मेरे माता-पिता हैं।', 'बाबू, घर में कौन है?', 'family'), 'मेरे माता-पिता हैं।');
+  assert.equal(withoutPetName('বাবা, আমি ৮০,০০০ টাকা পাই।', 'বাবা, তুমি কত পাও?', 'income'), 'আমি ৮০,০০০ টাকা পাই।');
+  assert.equal(withoutPetName('ఒక చెల్లెలు ఉన్నారు నాన్నా.', 'నాన్నా, ఎవరెవరు ఉన్నారు?', 'family'), 'ఒక చెల్లెలు ఉన్నారు.');
+});
+
+test('a father, or a word nobody called the guest, stays in the answer', () => {
+  assert.equal(withoutPetName('বাবা, মা এবং এক বোন আছে।', 'বাবা, বাড়িতে কে আছে?', 'family'), 'বাবা, মা এবং এক বোন আছে।');
+  assert.equal(withoutPetName('बेटा होने का फ़र्ज़ है।', 'माँ-बाप के साथ रहोगे?', 'plans'), 'बेटा होने का फ़र्ज़ है।');
+  assert.equal(withoutPetName('My sister has a son.', 'Son, who is at home?', 'family'), 'My sister has a son.');
+});
+
+test('an answer that is only a pet name is not emptied', () => {
+  assert.equal(withoutPetName('बेटा', 'बेटा, क्या करते हो?', 'work'), 'बेटा');
+});
+
+test('asks again when the fact is found but the answer comes back empty', async () => {
+  const sarvam = { chatJson: async ({ name }) => (name === 'line' ? { line: 'மாதம் 50,000' } : { asked: true, basis: 'income', line: '' }), decide: async () => ({ supported: 0.9, direct: 0.9 }), speakStream: async () => null };
+  const result = await createEarpiece({ voice: 'v', log() {}, sarvam })({ heard: '?', language: 'ta-IN', facts });
+  assert.equal(result.line, 'மாதம் 50,000');
+});
+
+test('looks again when a question matches a fact but is marked as not asked', async () => {
+  const replies = [{ asked: false, basis: 'income', line: '' }, { asked: true, basis: 'income', line: 'About 50,000' }];
+  const sarvam = { chatJson: async () => replies.shift(), decide: async () => ({ supported: 0.9, direct: 0.9 }), speakStream: async () => null };
+  assert.equal((await createEarpiece({ voice: 'v', log() {}, sarvam })({ heard: 'How much?', language: 'en-IN', facts })).line, 'About 50,000');
+});
+
+test('stays silent when the question names someone else, but only if the guest gave a name', async () => {
+  const sarvam = { chatJson: async () => ({ asked: true, basis: 'income', line: 'About 50,000' }), decide: async (state, questions) => ({ other: 0.97, pet: state.said_in_the_room?.startsWith('Beta') ? 0.95 : 0.05, supported: 0.9, direct: 0.9 }), speakStream: async () => null };
+  const whisper = createEarpiece({ voice: 'v', log() {}, sarvam });
+  assert.equal((await whisper({ heard: 'Pinky, how much do you earn?', language: 'en-IN', facts: { ...facts, name: 'Rohan' } })).asked, false);
+  assert.equal((await whisper({ heard: 'Pinky, how much do you earn?', language: 'en-IN', facts })).kind, 'answer');
+  assert.equal((await whisper({ heard: 'Beta, how much do you earn?', language: 'en-IN', facts: { ...facts, name: 'Rohan' } })).kind, 'answer');
+});
+
+test('a failed name check does not silence the answer', async () => {
+  const sarvam = { chatJson: async () => ({ asked: true, basis: 'income', line: 'About 50,000' }), decide: async (state, questions) => { if (questions.other) throw new Error('down'); return { supported: 0.9, direct: 0.9 }; }, speakStream: async () => null };
+  assert.equal((await createEarpiece({ voice: 'v', log() {}, sarvam })({ heard: 'How much?', language: 'en-IN', facts: { ...facts, name: 'Rohan' } })).kind, 'answer');
 });
