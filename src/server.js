@@ -1,3 +1,4 @@
+import { createAgent } from './agent.js';
 import { createApp } from './app.js';
 import { createCall } from './call.js';
 import { createDetails } from './details.js';
@@ -19,6 +20,7 @@ const app = createApp({
   whisper: createEarpiece({ sarvam, voice: WHISPER_VOICE }),
   whisperVoice: WHISPER_VOICE,
   introduction: createIntroduction({ sarvam }),
+  agent: createAgent({ apiKey: SARVAM_API_KEY }),
   call: createCall({ apiKey: VOICE_AGENTS_API_KEY, org: VOICE_AGENTS_ORG, workspace: VOICE_AGENTS_WORKSPACE, agent: VOICE_AGENTS_AGENT }),
   spend: createLimits(),
   trustProxy: TRUST_PROXY === '1',

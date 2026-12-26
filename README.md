@@ -6,6 +6,7 @@
 
 Help for the day you meet the person you may marry, and their family.
 
+- **Prepare:** name the family's town. An agent searches the web and tells you how to greet them, what to bring, what to ask about and three lines to learn, with the pages it read.
 - **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
 - **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
@@ -49,6 +50,7 @@ Use it openly, like an interpreter, and tell the family it is on. What they say 
 | Dictate | Turns you talking about yourself into filled-in details |
 | Content Studio | Puts your spoken introduction into the family's language, in your voice |
 | Token Factory (GLM 5.3 Flash) | Writes the look-back after the meeting |
+| Cowork | An agent, set up by the app on first use, that searches the web about the family's town and returns a checked guide |
 | Voice Agents (optional) | A free-flowing practice call with Sharma ji. Needs its own key. Tested with a 40-second call in Hindi and English, using a computer voice as the guest |
 
 ## Speed and accuracy
@@ -99,10 +101,11 @@ Browsers allow the microphone only on `localhost` or HTTPS. If you wear earphone
 
 `render.yaml` describes the app for [Render](https://render.com): connect the repo as a Blueprint and enter the keys when asked. Any host that runs Node works with `node src/server.js`. Run one instance, because practice meetings are kept in memory.
 
-Everyone who opens your link uses your Sarvam credits. `src/limits.js` caps questions, introductions and calls, for each visitor and in total.
+Everyone who opens your link uses your Sarvam credits. `src/limits.js` caps questions, town look-ups, introductions and calls, for each visitor and in total.
 
 ## Privacy
 
+- **Prepare** sends only the place and the language.
 - **Your details** stay in your browser and are sent with each question. Your phone number is never put in a prompt; it is only turned into speech when someone asks for it.
 - **Recordings and biodatas** go to Sarvam. The app does not store them.
 - **Your introduction** is sent to Sarvam to copy your voice. You must confirm that it is your own voice.

@@ -188,3 +188,12 @@ meter { width: 100%; height: 22px; margin: 4px 0 18px; }
   .turn { min-height: 150px; padding: 0 0 8px; } #kind { font-size: 15px; } #answer { font-size: 23px; line-height: 1.25; margin: 0 0 8px; } #sayAs { font-size: 17px; margin-bottom: 4px; } #means { font-size: 16px; margin: 0; }
   .live .actions { padding: 8px 0; }
 }
+/* Prepare: what to know about the family's town. */
+.tools { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.status { font-weight: 700; margin-top: 14px; min-height: 1.5em; }
+#visit .pair { margin-bottom: 0; } #visit .chips { margin: 0; }
+.guide { scroll-margin-top: 16px; } .guide h2 { font-size: 25px; margin: 30px 0 10px; } .guide ul { margin: 0; padding-left: 22px; } .guide li + li { margin-top: 8px; }
+.phrase { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; background: var(--pale); border-radius: 14px; padding: 16px 18px; margin-bottom: 10px; }
+.phrase > * { grid-column: 1; margin: 0; } .phrase .say { font-size: 23px; font-weight: 700; line-height: 1.35; } .phrase small { font-size: 16px; color: #6d3f55; } .phrase button { grid-area: 1 / 2 / 4; } .guide .actions { margin-top: 28px; } .guide section > .phrase + p { margin-top: 14px; }
+.sources { font-size: 16px; } .sources a { overflow-wrap: anywhere; }
+@media (max-width: 420px) { .top nav a { padding-inline: 7px; font-size: 15px; } }

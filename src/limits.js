@@ -6,11 +6,13 @@ const DAY = 24 * 60 * MINUTE;
 const RULES = {
   ask: { window: MINUTE, each: 60, all: 120 },
   introduction: { window: DAY, each: 3, all: 20 },
+  visit: { window: DAY, each: 10, all: 150 },
   call: { window: DAY, each: 3, all: 20 },
 };
 const MESSAGES = {
   ask: 'Too many questions at once. Wait a minute and try again.',
   introduction: 'You have made enough introductions for today. Try again tomorrow.',
+  visit: 'You have looked up enough places for today. Try again tomorrow.',
   call: 'Sharma ji has taken enough calls today. Try the six questions instead.',
 };
 

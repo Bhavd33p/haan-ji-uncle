@@ -32,7 +32,7 @@ const UPSTREAM = {
 // Keeps his reaction from running into the next question when it is spoken.
 const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
 
-export function createApp({ sarvam, whisper, details, introduction, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
+export function createApp({ sarvam, whisper, details, introduction, agent, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
   const meetings = new Map();
 
   async function hear(request) {
@@ -181,6 +181,11 @@ export function createApp({ sarvam, whisper, details, introduction, call, whispe
       return sendJson(response, 202, await introduction.start(await readBody(request, MAX_AUDIO_BYTES), languages));
     }
     if (request.method === 'GET' && pathname.startsWith('/api/introduction/')) return sendJson(response, 200, await introduction.check(pathname.slice(18)));
+    if (request.method === 'POST' && pathname === '/api/visit') {
+      spend('visit', visitor(request));
+      return sendJson(response, 202, await agent.start(await readJson(request)));
+    }
+    if (request.method === 'GET' && pathname.startsWith('/api/visit/')) return sendJson(response, 200, await agent.check(pathname.slice(11)));
     if (request.method === 'POST' && pathname === '/api/meetings') return sendJson(response, 201, await open(request));
     const match = pathname.match(/^\/api\/meetings\/([\w-]{36})\/(answer|retry|coach)(?:\/(\d))?$/);
     if (match && request.method === 'POST') {
