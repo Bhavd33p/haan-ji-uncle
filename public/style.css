@@ -44,7 +44,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--rani); outline: 
 textarea { resize: vertical; }
 ::placeholder { color: #8c6a79; opacity: 1; }
 form { display: grid; gap: 18px; }
-#typed { grid-template-columns: 1fr auto; align-items: end; gap: 10px; margin-top: 16px; }
+.line { grid-template-columns: 1fr auto; align-items: end; gap: 10px; margin-top: 16px; }
 .error, #error { color: #a3190f; font-weight: 700; } .error:empty, #error:empty { display: none; }
 
 .hero { background: var(--haldi); padding: clamp(12px, 3vw, 40px) max(4vw, 16px) 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px 40px; align-items: center; }
@@ -131,7 +131,7 @@ meter { width: 100%; height: 22px; margin: 4px 0 18px; }
 @media (max-width: 700px) {
   body { font-size: 17px; } .top nav a { padding-inline: 10px; font-size: 16px; }
   .split { grid-template-columns: minmax(0, 1fr); } .split .uncle { position: relative; top: 0; width: min(230px, 62%); margin: auto; }
-  fieldset, #typed { grid-template-columns: minmax(0, 1fr); } .quick > * { flex: 1 1 140px; } .quick .link { flex-basis: 100%; }
+  fieldset, .line { grid-template-columns: minmax(0, 1fr); } .quick > * { flex: 1 1 140px; } .quick .link { flex-basis: 100%; }
   .asks, .whisper p { font-size: 18px; } #turns li { grid-template-columns: 52px minmax(0, 1fr); } #turns .change { font-size: 26px; }
 }
 @media (prefers-reduced-motion: no-preference) { .steam path { animation: steam 3s ease-in-out infinite alternate; } @keyframes steam { from { opacity: .35; } to { opacity: .95; } } }
@@ -197,3 +197,6 @@ meter { width: 100%; height: 22px; margin: 4px 0 18px; }
 .phrase > * { grid-column: 1; margin: 0; } .phrase .say { font-size: 23px; font-weight: 700; line-height: 1.35; } .phrase small { font-size: 16px; color: #6d3f55; } .phrase button { grid-area: 1 / 2 / 4; } .guide .actions { margin-top: 28px; } .guide section > .phrase + p { margin-top: 14px; }
 .sources { font-size: 16px; } .sources a { overflow-wrap: anywhere; }
 @media (max-width: 420px) { .top nav a { padding-inline: 7px; font-size: 15px; } }
+/* A whole meeting to watch, before typing anything. */
+.watch { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; background: var(--haldi); border-radius: 14px; padding: 18px 20px; margin: 22px 0; } .watch p { margin: 0; } .watch b { font: 700 22px/1.2 var(--title); }
+.live .more .line label { margin-bottom: 0; }

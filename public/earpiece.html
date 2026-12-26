@@ -25,6 +25,7 @@
 <section id="setup" class="sheet">
   <h1>Tell it about yourself</h1>
   <p class="lead">It can only answer from what you write here, so keep it true.</p>
+  <div class="watch"><div><b>See it work first</b><p>Three people, five languages, real answers. No microphone needed.</p></div><button type="button" id="watch">Watch a live meeting</button></div>
   <div class="quick">
     <label class="button plain file">Upload a biodata <input id="biodata" type="file" accept="application/pdf,image/jpeg,image/png"></label>
     <button type="button" id="tell" class="plain">Say it aloud</button>
@@ -78,7 +79,13 @@
   <details class="more">
     <summary>Nobody to ask you? Test it here</summary>
     <div class="chips"><button class="chip" type="button" data-ask="बेटा जी, कितना कमाते हो?" lang="hi">कितना कमाते हो?</button><button class="chip" type="button" data-ask="வீடு சொந்த வீடா, வாடகை வீடா?" lang="ta">வீடு சொந்த வீடா?</button><button class="chip" type="button" data-ask="বাড়িতে কে কে আছেন?" lang="bn">বাড়িতে কে কে আছেন?</button><button class="chip" type="button" data-ask="Which car do you have?">Which car do you have?</button></div>
-    <form id="typed"><label>Type any question <input name="text" maxlength="800" autocomplete="off"></label><button class="plain">Ask</button></form>
+    <form id="typed" class="line"><label>Type any question <input name="text" maxlength="800" autocomplete="off"></label><button class="plain">Ask</button></form>
+  </details>
+  <details class="more">
+    <summary>Say anything in their language</summary>
+    <p class="note">Speak or type in your own language. You hear it in theirs, then say it.</p>
+    <button type="button" id="speakUp">Speak</button>
+    <form id="own" class="line"><label>Or type it <input name="text" maxlength="300" autocomplete="off" placeholder="Your home is lovely"></label><button class="plain">Translate</button></form>
   </details>
   <details class="more">
     <summary>Questions you can ask them</summary>

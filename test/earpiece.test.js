@@ -140,3 +140,10 @@ test('a failed name check does not silence the answer', async () => {
   const sarvam = { chatJson: async () => ({ asked: true, basis: 'income', line: 'About 50,000' }), decide: async (state, questions) => { if (questions.other) throw new Error('down'); return { supported: 0.9, direct: 0.9 }; }, speakStream: async () => null };
   assert.equal((await createEarpiece({ voice: 'v', log() {}, sarvam })({ heard: 'How much?', language: 'en-IN', facts: { ...facts, name: 'Rohan' } })).kind, 'answer');
 });
+
+test('a fact it overlooked is found by the second model, and still has to pass the check', async () => {
+  const using = (supported) => createEarpiece({ voice: 'v', log() {}, sarvam: { chatJson: async ({ name }) => (name === 'whisper' ? { asked: true, basis: 'not_in_facts', line: '' } : { line: 'I rent a flat' }), decide: async () => ({ covered: 0.9, supported, direct: 0.9 }), speakStream: async () => null } });
+  const said = { heard: 'Own house or rented?', language: 'en-IN', facts: { home: 'Rented flat' } };
+  assert.equal((await using(0.9)(said)).line, 'I rent a flat');
+  assert.equal((await using(0.2)(said)).kind, 'question');
+});

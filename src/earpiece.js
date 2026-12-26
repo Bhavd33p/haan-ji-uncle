@@ -15,6 +15,7 @@ const MAX_OTHER = 900;
 const SUPPORTED = 0.75;
 // In trials, questions that named someone else scored 0.94 or more. Some pet names did too, so those are checked for separately.
 const SOMEONE_ELSE = 0.85;
+const COVERED = 0.8;
 
 const clean = (value) => String(value ?? '').replace(/[<>]/g, ' ').trim();
 
@@ -144,6 +145,18 @@ export function createEarpiece({ sarvam, voice, log = console.error }) {
     }
   }
 
+  // With only a few facts it can overlook the one that answers, so "not in the facts" is checked by the second model.
+  async function isCovered(heard, facts, known) {
+    if (!Object.keys(facts).some((id) => id !== 'name')) return false;
+    try {
+      const { covered } = await sarvam.decide({ facts: known, question: clean(heard).slice(0, 800) }, { covered: 'Do the facts state the answer to exactly this question, so that nothing has to be guessed?' });
+      return covered >= COVERED;
+    } catch (error) {
+      log('checking the facts failed:', error.message);
+      return false;
+    }
+  }
+
   // "Pinky, where do you live?" is not for Rohan. Without the guest's name nobody can tell, so the question counts as theirs.
   async function namesSomeoneElse(heard, name) {
     if (!name) return false;
@@ -216,6 +229,7 @@ ${previous && previous !== phone ? `The guest was just told to say: <suggestion>
     if (reply.basis === 'phone' && phone) return { heard, asked: true, kind: 'answer', line: phone, audio: await speak(phone, language) };
     // Now and then it finds the fact but leaves the line empty, even when asked again. A request that can only write the line does not.
     if (isGrounded(reply) && !reply.line?.trim()) reply = { ...reply, line: await writeLine({ heard, language, speaksAs, known: reply.basis === 'introduction' ? known : `${FACTS[reply.basis]}: ${facts[reply.basis]}` }) };
+    if (reply.basis === 'not_in_facts' && await isCovered(heard, facts, known)) reply = { asked: true, basis: 'introduction', line: await writeLine({ heard, language, speaksAs, known }) };
     // A failed check gets one more try, which has to pass the same check.
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const line = reply.line && withoutPetName(reply.line, heard, reply.basis).trim();

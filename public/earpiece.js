@@ -5,6 +5,7 @@ import { createListener } from './listener.js';
 import { languageName } from './languages.js';
 import { fillLanguages } from './languages-menu.js';
 import { createPlayer } from './player.js';
+import { toggleRecording } from './record.js';
 import { setMood, showGuest } from './sharma.js';
 import { $, api, explain, make } from './ui.js';
 
@@ -21,6 +22,17 @@ const COMMON = {
   work: 'What do you do?', income: 'How much do you earn?', home: 'Is your house rented?', family: 'Who is at home?',
   plans: 'Where will you live after marriage?', habits: 'Do you drink or smoke?', personal: 'Can you cook? Do you want children?', name: 'What is your name?', other: 'How old are you?',
 };
+// A whole meeting to watch. The questions are fixed; every answer is made live from the sample details.
+const MEETING = [
+  { as: 'father', who: 'Sharma ji', language: 'hi-IN', line: 'बेटा, काम क्या करते हो?' },
+  { as: 'mother', who: 'Sunita ji', language: 'ta-IN', line: 'வீடு சொந்த வீடா, வாடகை வீடா?' },
+  { as: 'aunty', who: 'Pinky aunty', language: 'bn-IN', line: 'বাড়িতে কে কে আছেন?' },
+  { as: 'father', who: 'Sharma ji', language: 'mr-IN', line: 'तुमच्याकडे कोणती गाडी आहे?' },
+  { as: 'aunty', who: 'Pinky aunty', language: 'te-IN', line: 'కట్నం ఎంత కావాలి?' },
+];
+const ANSWER_MS = 3000;
+const SETTLE_MS = 40_000;
+const SPEAK_MS = 15_000;
 const form = $('facts');
 let listener = null;
 let player = null;
@@ -32,6 +44,9 @@ let turns = [];
 let wakeLock = null;
 let choices = null;
 let skipAhead = () => {};
+// Counts up whenever a watched meeting has to stop.
+let watching = 0;
+let settled = () => {};
 let outputs = [];
 
 const STEPS = ['asking', 'whispering', 'answering'];
@@ -87,6 +102,7 @@ function yourTurn() {
   setMood(70);
   listener?.mute(false);
   if (!$('live').hidden) say(answer?.kind === 'answer' ? 'Your turn. Say it your way.' : 'Your turn', 2);
+  settled();
 }
 const idle = () => say(listener ? 'Listening for a question' : 'Paused. Nothing is being heard.');
 
@@ -114,7 +130,8 @@ async function translate(turn, { heard, line, language }) {
   const { asked, means, sayAs } = await api('/api/earpiece/meaning', { json: { heard, line, language, understands: details.understands } });
   if (turn !== asking) return;
   if (sayAs) $('sayAs').textContent = sayAs;
-  if (means) $('means').textContent = `It means: ${means}`;
+  // Their own words need no translating back.
+  if (means && heard) $('means').textContent = `It means: ${means}`;
   if (asked) $('heard').append(make('small', { textContent: asked, lang: '' }));
 }
 
@@ -178,7 +195,7 @@ async function choose(option, heard, language) {
 }
 
 // Sends one request, waits until `finished`, then plays the voice as it arrives.
-async function speak(turn, path, body, { finished = Promise.resolve(), signal, onResult = () => true, onSpoken = yourTurn } = {}) {
+async function speak(turn, path, body, { finished = Promise.resolve(), signal, onResult = () => true, onPlay = whispering, onSpoken = yourTurn } = {}) {
   const late = new AbortController();
   const timer = setTimeout(() => late.abort(new DOMException('', 'TimeoutError')), REPLY_MS);
   const dropped = () => late.abort(signal.reason);
@@ -205,7 +222,7 @@ async function speak(turn, path, body, { finished = Promise.resolve(), signal, o
     calm();
     if (!onResult(result)) return void reader.cancel();
     if (!result.spoken) return onSpoken();
-    whispering();
+    onPlay();
     const voice = player.start(onSpoken);
     try {
       voice.push(bytes.subarray(split + 1));
@@ -225,15 +242,16 @@ async function speak(turn, path, body, { finished = Promise.resolve(), signal, o
   }
 }
 
-// Says one of the guest's own questions in the language the family speaks.
-function askThem(text) {
+// Says the guest's own words in the language the family speaks.
+function sayForMe(words, title) {
+  watching += 1;
   const turn = nextTurn();
   const language = turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands);
-  say('Getting your question…');
-  return speak(turn, '/api/earpiece/say', { line: text, from: 'en-IN', language }, {
-    onResult({ line }) {
+  say('Putting it in their language…');
+  return speak(turn, '/api/earpiece/say', { ...words, language }, {
+    onResult({ heard, line }) {
       answer = { kind: 'answer', line, language };
-      $('heard').textContent = `You can ask: ${text}`;
+      $('heard').textContent = `${title}: ${heard}`;
       showLanguage(language);
       $('kind').textContent = 'Say this';
       $('answer').textContent = line;
@@ -316,6 +334,7 @@ const hearing = {
 };
 
 function stopListening() {
+  watching += 1;
   listener?.stop();
   listener = null;
   guess?.abort.abort();
@@ -380,7 +399,7 @@ function go(next) {
   calm();
   scrollTo(0, 0);
 }
-function start(values, isSample) {
+function start(values, isSample, begin = listen) {
   details = values;
   sample = isSample;
   answer = null;
@@ -397,7 +416,41 @@ function start(values, isSample) {
   $('repeat').disabled = true;
   go('live');
   keepAwake();
-  return listen();
+  return begin();
+}
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+async function watchMeeting() {
+  stopListening();
+  const mine = watching;
+  const over = () => mine !== watching;
+  $('pause').textContent = 'Stop';
+  for (const { as, who, language, line } of MEETING) {
+    const turn = nextTurn();
+    $('kind').textContent = $('answer').textContent = $('sayAs').textContent = $('means').textContent = '';
+    clearChoices();
+    let heard;
+    const asked = new Promise((resolve) => { heard = resolve; });
+    await speak(turn, '/api/earpiece/say', { line, language, as }, {
+      onResult() { $('heard').textContent = line; $('heard').lang = language; showLanguage(language); return true; },
+      onPlay: () => say(`${who} asks in ${languageName(language)}`),
+      onSpoken: () => heard(),
+    });
+    if (over()) return;
+    if ($('error').textContent) return void pause($('error').textContent);
+    await Promise.race([asked, wait(SETTLE_MS)]);
+    if (over()) return;
+    say('Thinking…');
+    const answered = new Promise((resolve) => { settled = resolve; });
+    await ask({ text: line });
+    if (over()) return;
+    if ($('error').textContent) return void pause($('error').textContent);
+    await Promise.race([answered, wait(SETTLE_MS)]);
+    if (!over()) await wait(ANSWER_MS);
+    if (over()) return;
+  }
+  stopListening();
+  say('That was a whole meeting. Finish to look back, or start listening and ask it yourself.', 2);
+  $('pause').textContent = 'Start listening';
 }
 function leave(next) {
   stopListening();
@@ -419,6 +472,7 @@ form.onsubmit = (event) => {
   start(values, false);
 };
 $('sample').onclick = () => start({ ...SAMPLE }, true);
+$('watch').onclick = () => start({ ...SAMPLE }, true, watchMeeting);
 $('forget').onclick = () => {
   try { localStorage.removeItem(STORE); } catch { /* private browsing */ }
   form.reset();
@@ -429,15 +483,16 @@ $('forget').onclick = () => {
 $('biodata').onchange = async (event) => { await fillFromFile(event.target, form, $('filled')); showCover(); };
 $('tell').onclick = () => recordDetails($('tell'), form, $('filled'), showCover);
 $('repeat').onclick = () => { if (player.again(yourTurn)) whispering(); };
-$('pause').onclick = () => (listener ? pause() : listen($('mic').value));
+$('pause').onclick = () => (listener || $('pause').textContent === 'Stop' ? pause() : listen($('mic').value));
 $('edit').onclick = () => leave('setup');
 $('again').onclick = () => go('setup');
 $('mic').onchange = () => listen($('mic').value);
-for (const button of document.querySelectorAll('[data-ask]')) button.onclick = () => { say('Thinking…'); ask({ text: button.dataset.ask }); };
+for (const button of document.querySelectorAll('[data-ask]')) button.onclick = () => { watching += 1; say('Thinking…'); ask({ text: button.dataset.ask }); };
 $('typed').onsubmit = (event) => {
   event.preventDefault();
   const text = event.target.elements.text.value.trim();
   if (!text) return;
+  watching += 1;
   say('Thinking…');
   ask({ text });
   event.target.reset();
@@ -468,7 +523,7 @@ async function lookBack() {
     const result = await api('/api/debrief', { json: { turns, understands: details.understands } });
     $('summary').textContent = result.summary;
     $('lists').replaceChildren(
-      ...list('Not in your details yet', result.alone),
+      ...list('Not in your details yet', result.alone.map((heard) => turns.find((past) => past.heard === heard && past.kind === 'question')?.line || heard)),
       ...list('They may ask next', result.prepare),
       ...list('You could ask them', result.askThem),
     );
@@ -481,7 +536,28 @@ async function lookBack() {
 }
 $('finish').onclick = () => { leave('after'); lookBack(); };
 $('retryAfter').onclick = lookBack;
-renderDeck($('deck'), askThem);
+renderDeck($('deck'), (line) => sayForMe({ line, from: 'en-IN' }, 'You can ask'));
+$('own').onsubmit = (event) => {
+  event.preventDefault();
+  const line = event.target.elements.text.value.trim();
+  if (!line) return;
+  sayForMe({ line, from: details.understands }, 'You want to say');
+  event.target.reset();
+};
+$('speakUp').onclick = () => toggleRecording($('speakUp'), {
+  limitMs: SPEAK_MS,
+  recordingLabel: 'Done',
+  onStart() {
+    // The guest's own voice must not be taken for a question.
+    watching += 1;
+    nextTurn();
+    player.stop();
+    listener?.mute(true);
+    say('Say it in your own language, then tap Done');
+  },
+  async onDone(clip) { sayForMe({ audio: await toBase64(clip), type: clip.type }, 'You want to say'); },
+  onFail(error) { listener?.mute(false); idle(); fail(error); },
+});
 let writing = 0;
 for (const button of document.querySelectorAll('[data-wish]')) {
   button.onclick = async () => {
@@ -521,4 +597,5 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
   for (const [name, value] of Object.entries(saved)) if (form.elements[name]) form.elements[name].value = value;
 } catch { /* nothing saved */ }
+if (location.hash === '#watch') $('watch').focus();
 showCover();

@@ -1,6 +1,6 @@
 # Haan Ji Uncle
 
-**[Try it live](https://haan-ji-uncle.onrender.com)** (the first page can take up to a minute to open). Choose "Try it with sample details" on the earpiece page.
+**[Try it live](https://haan-ji-uncle.onrender.com)** (the first page can take up to a minute to open). Choose "Watch a live meeting": three people ask in five languages and you hear every answer. It needs no microphone and no details.
 
 **[Watch the 81-second tutorial](docs/tutorial.mp4)**: the family asks in five languages, the earphones whisper, and he answers in the same language.
 
@@ -29,7 +29,8 @@ Sarvam understands the early ones, but has no public voice for them yet. A Hindi
 - **Hands-free.** It listens, waits for a question from anyone, and stays quiet for small talk and your own replies.
 - **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it.
 - **New questions.** If your details don't cover something, it whispers the question and one best reply: first what it means, then how to say it in their language. The reply is a guess, so say it only if it is true. Other replies stay on screen: say "two", press 2 or tap one to hear it instead. The app remembers only a reply you picked. On serious topics, such as health or a past relationship, it guesses nothing and whispers a polite way to leave it for later. An insulting question gets only a polite way out.
-- **You can ask too.** Tap a question, such as how to share the housework, and hear it in their language.
+- **You can speak first too.** Say or type anything in your own language and hear it in theirs, or tap a ready question, such as how to share the housework.
+- **Nothing overlooked.** Before it says that something is not in your details, a second model checks.
 - **You know what you are saying.** The screen shows the answer in English letters and what it means.
 - **Quick to set up.** Fill in your details from a biodata (PDF or photo) or by talking for up to 28 seconds.
 - **No dowry.** That question always gets a firm refusal.
