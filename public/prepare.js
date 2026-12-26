@@ -1,5 +1,5 @@
+import { createHear } from './hear.js';
 import { fillLanguages } from './languages-menu.js';
-import { createPlayer } from './player.js';
 import { $, api, explain, make } from './ui.js';
 
 const POLL_MS = 2000;
@@ -8,27 +8,7 @@ const form = $('visit');
 const say = (text) => { $('visitStatus').textContent = text; };
 const progress = (share) => { $('visitBar').firstElementChild.style.width = `${share * 100}%`; };
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-let player = null;
-let playing = 0;
-
-async function hear(line, language) {
-  playing += 1;
-  const turn = playing;
-  player ??= createPlayer();
-  player.unlock();
-  player.stop();
-  try {
-    const response = await fetch('/api/earpiece/say', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line, language }), signal: AbortSignal.timeout(20_000),
-    });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    // The first line is JSON; the voice follows it.
-    if (turn === playing) { const voice = player.start(); voice.push(bytes.slice(bytes.indexOf(10) + 1)); voice.end(); }
-  } catch (error) {
-    say(explain(error));
-  }
-}
+const { hear } = createHear((error) => say(explain(error)));
 
 function phraseCard({ say: line, sounds_like: sounds, means }, language) {
   const button = make('button', { type: 'button', className: 'chip', textContent: 'Hear it' });

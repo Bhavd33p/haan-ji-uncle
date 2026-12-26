@@ -9,11 +9,26 @@ Help for the day you meet the person you may marry, and their family.
 - **Prepare:** name the family's town. An agent searches the web and tells you how to greet them, what to bring, what to ask about and three lines to learn, with the pages it read.
 - **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
 - **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
+- **Just you two:** one phone, eight big questions. Each of you answers alone in your own language, by voice or typing, then you both see where you agree. Two models have to think so before it says that you do.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
 
 | On a laptop | On a phone |
 |---|---|
 | <img src="docs/earpiece.jpg" width="560" alt="The family asks in Tamil whether the house is rented. The screen shows the answer in Tamil, how to say it and what it means."> | <img src="docs/phone.jpg" width="230" alt="The same question on a phone, with the question, answer and meaning on one screen."> |
+
+## The problem it solves
+
+| What goes wrong | What the app does |
+|---|---|
+| The families speak different languages | The earpiece answers in theirs, and shows you what you said |
+| You freeze, ramble or are caught off guard | Practice meetings, and a suggested reply to questions you did not expect |
+| You know little about their culture | A guide to their town, with its sources |
+| The two of you never get to the hard topics: work, home, money, parents, children, housework | "Just you two": each answers alone, then both see where they agree and what to talk about |
+| Health, loans or an earlier marriage come out too late | A question that asks for it now, shown only if you both answer |
+| Someone asks for dowry | A firm refusal in their language, and the numbers to call |
+| Nobody replies after the meeting | A kind message that says yes, no, or please tell us |
+
+It cannot check whether someone is telling the truth, and it gives no score for a match.
 
 ## Languages
 

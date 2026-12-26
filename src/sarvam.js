@@ -112,9 +112,10 @@ export function createSarvam({ apiKey, fetchImpl = fetch, timeoutMs = 20_000, re
       return response.body;
     },
 
-    async translate(text, from, to) {
+    async translate(text, from, to, speaksAs) {
       const result = await post('/translate', {
         input: text.slice(0, 2000), source_language_code: from, target_language_code: to, model: 'sarvam-translate:v1',
+        ...(speaksAs && { speaker_gender: speaksAs === 'woman' ? 'Female' : 'Male' }),
       });
       return result.translated_text;
     },

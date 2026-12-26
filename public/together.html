@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Just you two - Haan Ji Uncle</title>
+<meta name="description" content="Eight things to talk about before you say yes, each in your own language.">
+<meta name="theme-color" content="#ffc531">
+<meta name="apple-mobile-web-app-title" content="Haan Ji Uncle">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;700&display=swap">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="together.js"></script>
+</head>
+<body class="tool">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/">Haan Ji Uncle</a>
+  <nav aria-label="Main"><a href="earpiece.html">Earpiece</a><a href="prepare.html">Prepare</a><a href="practice.html">Practice</a><a href="introduction.html">Intro</a><a href="together.html" aria-current=page>Couple</a></nav>
+</header>
+<main id="main">
+<section id="begin" class="sheet">
+  <h1>Talk about the big things before you say yes</h1>
+  <p class="lead">Eight questions, one phone. Each of you answers alone, in your own language. Then you both see where you agree and what to talk about.</p>
+  <form id="couple">
+    <div class="pair">
+      <label>You speak <select id="firstLanguage"></select></label>
+      <label>You are <select id="firstAs"><option value="man">a man</option><option value="woman">a woman</option></select></label>
+      <label>They speak <select id="secondLanguage"></select></label>
+      <label>They are <select id="secondAs"><option value="woman">a woman</option><option value="man">a man</option></select></label>
+    </div>
+    <button class="big">Start with my answers</button>
+  </form>
+  <p><button type="button" id="example" class="link">See an example couple</button></p>
+  <p class="note">Skip anything you like. Your answers go to Sarvam to be understood and translated. This app does not save them, and they disappear when you close the page.</p>
+</section>
+<section id="turn" class="sheet" hidden>
+  <p id="who" class="who"></p>
+  <div class="progress"><i id="far"></i></div>
+  <h1 id="question" tabindex="-1"></h1>
+  <p id="english" class="note"></p>
+  <form id="reply">
+    <div class="actions"><button type="button" id="speak">Speak your answer</button><button type="button" id="listen" class="plain">Hear the question</button></div>
+    <label>Your answer <small>check it, or type it</small> <textarea id="words" rows="4" maxlength="400"></textarea></label>
+    <div class="actions"><button id="next">Next</button><button type="button" id="skip" class="plain">Skip</button><button type="button" id="back" class="link">Back</button></div>
+  </form>
+</section>
+<section id="pass" class="sheet pass" hidden>
+  <h1 id="passTitle" tabindex="-1">Now pass the phone</h1>
+  <p class="lead">Your answers are hidden until they finish theirs.</p>
+  <p id="passTheirs" class="lead"></p>
+  <button id="ready" class="big">I have the phone</button>
+</section>
+<section id="result" class="sheet" hidden>
+  <h1 id="resultTitle" tabindex="-1">Where you stand</h1>
+  <p id="resultText" class="lead"></p>
+  <div id="topics"></div>
+  <p class="note">There is no score, because no app can tell you whom to marry.</p>
+  <div class="help"><h2>Pushed to say yes, or asked for dowry?</h2><p>You can say no. In India you can call <a href="tel:181">181</a>, the women’s helpline, at any hour, <a href="tel:15100">15100</a> for free legal aid, or <a href="tel:112">112</a> in an emergency.</p></div>
+  <div class="actions"><button id="restart" class="plain">Start again</button></div>
+</section>
+<p id="status" class="status sheet-status" role="status"></p>
+<p id="error" role="alert"></p>
+</main>
+</body>
+</html>

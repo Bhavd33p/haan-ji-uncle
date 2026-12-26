@@ -14,6 +14,7 @@ import { PEOPLE } from './people.js';
 import { SarvamError } from './sarvam.js';
 import { writeMessage } from './message.js';
 import { suggestAnswers } from './suggest.js';
+import { compare } from './together.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const MAX_AUDIO_BYTES = 2_000_000;
@@ -35,14 +36,14 @@ const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
 export function createApp({ sarvam, whisper, details, introduction, agent, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
   const meetings = new Map();
 
-  async function hear(request) {
+  async function hear(request, language) {
     const type = request.headers['content-type'] ?? '';
     let heard;
     if (type.startsWith('application/json')) heard = String((await readJson(request)).text ?? '').slice(0, 1500);
     else if (/^(audio|video)\//.test(type)) {
       const audio = await readBody(request, MAX_AUDIO_BYTES);
       if (audio.length === 0) throw new HttpError(400, 'The recording is empty');
-      heard = (await sarvam.transcribe(audio, type)).text;
+      heard = (await sarvam.transcribe(audio, type, isLanguage(language) ? language : undefined)).text;
     } else throw new HttpError(415, 'Send a recording');
     if (!heard.trim()) throw new HttpError(422, 'Nothing was heard. Speak a little louder.');
     return heard.trim();
@@ -185,6 +186,17 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
       return sendJson(response, 202, await introduction.start(await readBody(request, MAX_AUDIO_BYTES), languages));
     }
     if (request.method === 'GET' && pathname.startsWith('/api/introduction/')) return sendJson(response, 200, await introduction.check(pathname.slice(18)));
+    if (request.method === 'POST' && pathname === '/api/together/hear') return sendJson(response, 200, { text: await hear(request, searchParams.get('language')) });
+    if (request.method === 'POST' && pathname === '/api/together/words') {
+      const { text, language } = await readJson(request);
+      if (!isLanguage(language) || !String(text ?? '').trim()) throw new HttpError(400, 'There is nothing to translate');
+      return sendJson(response, 200, { text: await sarvam.translate(String(text).slice(0, 300), 'en-IN', language) });
+    }
+    if (request.method === 'POST' && pathname === '/api/together') {
+      const answers = await readJson(request);
+      spend('together', visitor(request));
+      return sendJson(response, 200, await compare(sarvam, answers, log));
+    }
     if (request.method === 'POST' && pathname === '/api/visit') {
       spend('visit', visitor(request));
       return sendJson(response, 202, await agent.start(await readJson(request)));
