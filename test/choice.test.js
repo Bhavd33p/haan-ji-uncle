@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { numberSaid } from '../public/choice.js';
-import { LANGUAGES, isLanguage, voiceFor } from '../public/languages.js';
+import { numberSaid } from '../web/src/lib/choice.js';
+import { LANGUAGES, isLanguage, voiceFor } from '../shared/languages.js';
 import { createSarvam } from '../src/sarvam.js';
 
 test('a bare number picks a reply, in English or Hindi', () => {

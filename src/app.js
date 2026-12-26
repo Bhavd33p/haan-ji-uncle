@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { debrief } from './debrief.js';
-import { isLanguage } from '../public/languages.js';
+import { isLanguage } from '../shared/languages.js';
 import { readFacts, readPhone } from './earpiece.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
 import { explainAnswer } from './meaning.js';
@@ -13,10 +13,11 @@ import { createHost } from './host.js';
 import { PEOPLE } from './people.js';
 import { SarvamError } from './sarvam.js';
 import { writeMessage } from './message.js';
+import { createPolite } from './polite.js';
 import { suggestAnswers } from './suggest.js';
 import { compare } from './together.js';
 
-const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const PUBLIC = fileURLToPath(new URL('../dist/', import.meta.url));
 const MAX_AUDIO_BYTES = 2_000_000;
 const MAX_EARPIECE_BYTES = 2_800_000;
 const MAX_DOCUMENT_BYTES = 8_000_000;
@@ -34,6 +35,7 @@ const UPSTREAM = {
 const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
 
 export function createApp({ sarvam, whisper, details, introduction, agent, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
+  const politely = createPolite({ sarvam });
   const meetings = new Map();
 
   async function hear(request, language) {
@@ -168,7 +170,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
       if (clip && !text) throw new HttpError(422, 'Nothing was heard. Speak a little louder.');
       const from = heard.language ?? 'en-IN';
       if (!isLanguage(language) || !isLanguage(from) || !text) throw new HttpError(400, 'There is nothing to say');
-      const line = from === language ? text : await sarvam.translate(text, from, language);
+      const line = await politely(text, from, language);
       const audio = await sarvam.speakStream(line, { speaker: Object.hasOwn(PEOPLE, as ?? '') ? PEOPLE[as].voice : whisperVoice, language, pace: brisk ? 1.2 : 1 });
       return sendWhisper(response, { heard: text, line, language, audio });
     }

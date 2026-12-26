@@ -1,6 +1,6 @@
 // The guest introduces themselves once, and gets it back in another language in their own voice.
 import { HttpError } from './http.js';
-import { LANGUAGES } from '../public/languages.js';
+import { LANGUAGES } from '../shared/languages.js';
 
 // Content Studio uses its own code for Odia and has not been tried with it here.
 const isLanguage = (code) => Object.hasOwn(LANGUAGES, code) && !LANGUAGES[code].voice && code !== 'od-IN';

@@ -103,11 +103,12 @@ What made it faster:
 
 ## Run it
 
-Needs Node.js 20.6 or newer. There is nothing to install.
+Needs Node.js 20.19 or newer. The pages are built with React, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com). The server uses no packages.
 
 1. Copy `.env.example` to `.env` and add your Sarvam API key.
-2. Run `npm start` and open the address it prints. Choose "Try it with sample details" on the earpiece page to see it without typing.
-3. Run `npm test` for the tests, or `npm run bench` with the app running.
+2. Run `npm install`.
+3. Run `npm start`, which builds the pages, and open the address it prints. Choose "Try it with sample details" on the earpiece page to see it without typing.
+4. Run `npm test` for the tests, or `npm run bench` with the app running.
 
 For the optional practice call, create an agent and a key in Sarvam Voice Agents and fill in the `VOICE_AGENTS_` settings.
 
@@ -115,7 +116,7 @@ Browsers allow the microphone only on `localhost` or HTTPS. If you wear earphone
 
 ## Put it online
 
-`render.yaml` describes the app for [Render](https://render.com): connect the repo as a Blueprint and enter the keys when asked. Any host that runs Node works with `node src/server.js`. Run one instance, because practice meetings are kept in memory.
+`render.yaml` describes the app for [Render](https://render.com): connect the repo as a Blueprint and enter the keys when asked. On any other host that runs Node, build with `npm ci --include=dev && npm run build` and start with `node src/server.js`. Run one instance, because practice meetings are kept in memory.
 
 Everyone who opens your link uses your Sarvam credits. `src/limits.js` caps questions, town look-ups, introductions and calls, for each visitor and in total.
 

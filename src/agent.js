@@ -1,6 +1,6 @@
 // Finds out how to visit a family from a given place. The work is done by a Cowork agent on Sarvam, which searches the web first.
 import { randomUUID } from 'node:crypto';
-import { isLanguage, languageName } from '../public/languages.js';
+import { isLanguage, languageName } from '../shared/languages.js';
 import { HttpError } from './http.js';
 import { SarvamError } from './sarvam.js';
 

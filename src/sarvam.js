@@ -1,4 +1,4 @@
-import { voiceFor } from '../public/languages.js';
+import { voiceFor } from '../shared/languages.js';
 
 const BASE = 'https://api.sarvam.ai';
 export const SAMPLE_RATE = 24_000;

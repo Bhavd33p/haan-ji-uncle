@@ -47,7 +47,8 @@ export async function sendStatic(response, root, pathname) {
   const file = await readFile(path).catch(() => { throw new HttpError(404, 'Not found'); });
   response.writeHead(200, {
     'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
-    'cache-control': 'no-cache',
+    // The build puts a new name on these files whenever they change.
+    'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
     ...SECURITY,
   });
   response.end(file);

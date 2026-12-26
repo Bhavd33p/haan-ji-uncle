@@ -1,4 +1,4 @@
-import { isLanguage, languageName } from '../public/languages.js';
+import { isLanguage, languageName } from '../shared/languages.js';
 
 // Whispers an answer when the family asks the guest something, using only facts the guest has written down.
 export const FACTS = {

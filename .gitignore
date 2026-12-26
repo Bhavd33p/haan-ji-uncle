@@ -3,3 +3,4 @@ node_modules/
 clips/
 .DS_Store
 bench/.cache/
+dist/

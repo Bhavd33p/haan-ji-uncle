@@ -1,6 +1,6 @@
 // Eight things a couple should talk about before saying yes. Each answers alone, in their own language, then sees both.
-import { isLanguage } from '../public/languages.js';
-import { TOPICS } from '../public/topics.js';
+import { isLanguage } from '../shared/languages.js';
+import { TOPICS } from '../shared/topics.js';
 import { HttpError } from './http.js';
 
 const MAX_ANSWER = 400;

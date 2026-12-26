@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* The colours are fixed, so a device in dark mode must not switch on the dark styles inside the components. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: #fff;
+  --foreground: #3d0d28;
+  --card: #fff;
+  --card-foreground: #3d0d28;
+  --primary: #b8144f;
+  --primary-foreground: #fff;
+  --secondary: #fdeff4;
+  --secondary-foreground: #3d0d28;
+  --muted: #fdf6f9;
+  --muted-foreground: #6d3f55;
+  --accent: #fdeff4;
+  --accent-foreground: #3d0d28;
+  --destructive: #a3190f;
+  --border: #ecd6e0;
+  --input: #dcbccb;
+  --ring: #b8144f;
+  --marigold: #ffc531;
+  --plum: #3d0d28;
+  --leaf: #1d6a56;
+}
+/* The room during a meeting: dark, so the screen does not light up the table. */
+.stage {
+  --background: #3d0d28;
+  --foreground: #fff;
+  --card: #521637;
+  --card-foreground: #fff;
+  --secondary: #521637;
+  --secondary-foreground: #fff;
+  --muted: #521637;
+  --muted-foreground: #f3cddb;
+  --accent: #64224a;
+  --accent-foreground: #fff;
+  --border: #74405a;
+  --input: #a97a91;
+  --ring: #ffc531;
+  --destructive: #ffd0c9;
+  color: var(--foreground);
+  background: var(--background);
+}
+@theme inline {
+  --font-sans: Mukta, "Noto Sans", "Noto Sans Tamil", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-title: "Baloo 2", Mukta, "Noto Sans", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-marigold: var(--marigold);
+  --color-plum: var(--plum);
+  --color-leaf: var(--leaf);
+}
+@layer base {
+  * { @apply border-border; }
+  html { font-size: 17px; scroll-padding-top: 5rem; }
+  body { @apply min-h-dvh bg-background font-sans text-foreground antialiased; overflow-x: clip; }
+  h1, h2, h3 { @apply font-title text-balance; }
+  h1:focus { outline: none; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+}
+
+/* The drawings. */
+.room { position: relative; background: linear-gradient(to top, var(--plum) 16.5%, #7c2a4a 16.5% 18.6%, var(--marigold) 18.6%); }
+.family { --tall: clamp(170px, 38dvh, 400px); display: block; height: var(--tall); width: min(100%, calc(var(--tall) * 2.79)); margin: auto; }
+.portrait .family { width: 100%; height: auto; aspect-ratio: 1; }
+.stage .family { --tall: clamp(150px, 27dvh, 360px); }
+.garland { position: absolute; inset: 0 0 auto; display: block; }
+.stage .garland { display: none; }
+.facing :is(.brows, .mouth) { transition: d .35s; }
+.guest { pointer-events: none; }
+.guest svg { display: block; width: 100%; overflow: visible; }
+.bud { fill: #fff; }
+.halo, .wave { opacity: 0; }
+.wave { fill: none; stroke: #ff4f8b; stroke-width: 8; stroke-linecap: round; }
+[data-step="1"] .bud { fill: #ff4f8b; stroke: #fff; stroke-width: 4; }
+[data-step="1"] :is(.halo, .wave) { opacity: 1; }
+@media (max-width: 700px) { .stage .family { --tall: clamp(76px, 14dvh, 130px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .steam path { animation: steam 3s ease-in-out infinite alternate; }
+  [data-step="1"] .wave { animation: wave 1.05s infinite; }
+  [data-step="1"] .wave.b { animation-delay: .18s; }
+  [data-step="1"] .wave.c { animation-delay: .36s; }
+  @keyframes steam { from { opacity: .35; } to { opacity: .95; } }
+  @keyframes wave { 0%, 100% { opacity: 0; } 35%, 60% { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .facing :is(.brows, .mouth) { transition: none; } }

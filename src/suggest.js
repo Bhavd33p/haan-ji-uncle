@@ -1,6 +1,6 @@
 // The details do not cover a question, so the guest gets a few honest ways to answer and picks the one that is true.
 // Only the first is whispered; the others wait on the screen in case it is not true.
-import { isLanguage, languageName } from '../public/languages.js';
+import { isLanguage, languageName } from '../shared/languages.js';
 import { HttpError } from './http.js';
 
 const clean = (text) => String(text ?? '').replace(/[<>]/g, ' ').trim();

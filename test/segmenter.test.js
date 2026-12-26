@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createSegmenter } from '../public/segmenter.js';
-import { toWav } from '../public/wav.js';
+import { createSegmenter } from '../web/src/lib/segmenter.js';
+import { toWav } from '../web/src/lib/wav.js';
 
 const RATE = 16_000;
 function run(...parts) {
