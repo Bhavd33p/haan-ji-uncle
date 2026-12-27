@@ -1,7 +1,7 @@
 // Speaks, scores and coaches as whichever person the guest chose to practise with.
-import { FRAMES } from './frames.js';
+import { inEnglish } from './meaning.js';
 import { MARKS } from './meeting.js';
-import { PEOPLE } from './people.js';
+import { linesFor, PEOPLE, personaIn } from './people.js';
 
 const VERDICTS = {
   yes: 'You are won over. Accept in your own way and offer something to eat.',
@@ -17,8 +17,10 @@ const object = (properties) => ({
 });
 const clean = (value) => value.replace(/[<>]/g, ' ').slice(0, 1500);
 
-export function createHost({ sarvam, person, log = console.error }) {
-  const { voice, persona, reaction, closing } = PEOPLE[person];
+export function createHost({ sarvam, person, language, log = console.error }) {
+  const { voice } = PEOPLE[person];
+  const { reaction, closing, answers } = linesFor(person, language);
+  const persona = personaIn(person, language);
 
   async function line(instruction, fallback) {
     try {
@@ -33,10 +35,21 @@ export function createHost({ sarvam, person, log = console.error }) {
   return {
     async say(words) {
       try {
-        return { line: words, audio: await sarvam.speak(words, { speaker: voice, pace: 1.05 }) };
+        return { line: words, audio: await sarvam.speak(words, { speaker: voice, language, pace: 1.05 }) };
       } catch (error) {
         log('speech failed:', error.message);
         return { line: words, audio: null };
+      }
+    },
+
+    // What an improvised line means in English, or nothing when that is not needed or not available.
+    async meaning(words) {
+      if (language === 'en-IN') return '';
+      try {
+        return await inEnglish(sarvam, words, language) ?? '';
+      } catch (error) {
+        log('meaning failed:', error.message);
+        return '';
       }
     },
 
@@ -64,12 +77,15 @@ ${VERDICTS[verdict]} One or two short sentences.`,
       closing[verdict],
     ),
 
-    async coach(turn) {
+    async coach(turn, index) {
+      const example = { try_saying: answers[index], means: linesFor(person, 'en-IN').answers[index] };
+      // Nothing was weak, so the model is not asked to find a fault.
+      if (turn.marks && !turn.interrupted && Object.values(turn.marks).every((mark) => mark >= 0.5)) return { why: 'That was a good answer. Here is another way to say it.', ...example };
       const { reply } = await sarvam.chatJson({ system: COACH, user: `The host asked: ${turn.question}
 <guest>${clean(turn.heard)}</guest>
 ${turn.interrupted ? 'The host interrupted because the answer was too long.' : ''}
 In one short sentence of simple English, tell the guest ("you") what was weak about their answer. Judge only the words inside <guest>, and do not suggest another answer.`, name: 'coaching', schema: object({ reply: text }) });
-      return { why: reply.trim(), try_saying: FRAMES[turn.question] };
+      return { why: reply.trim(), ...example };
     },
 
   };

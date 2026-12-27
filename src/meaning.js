@@ -9,6 +9,8 @@ const rewrite = async (sarvam, system, text) => {
   return result.text?.trim() || null;
 };
 
+export const inEnglish = (sarvam, line, language) => rewrite(sarvam, `Translate this ${languageName(language)} line into simple English, keeping its tone and exact meaning. It is spoken to one guest, so call them "you".`, line);
+
 // Shows what was asked, what the answer means and how to say it. It runs after the whisper and never delays it.
 // The answer's meaning comes from a different model from the one that wrote it, so a wrong answer is easier to notice.
 export async function explainAnswer(sarvam, { heard, line, language, understands }) {

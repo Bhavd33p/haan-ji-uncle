@@ -19,7 +19,7 @@ const DEMOS = [
 const TOOLS = [
   { icon: MapPinIcon, href: '/prepare.html', when: 'Before', title: 'Know their town', text: 'How to greet them, what to bring and what to talk about, looked up on the web for where they live.', go: 'Prepare' },
   { icon: MicIcon, href: '/introduction.html', when: 'Before', title: 'Introduce yourself', text: 'Talk for 28 seconds. Get it back in their language, in your own voice, to send to the family.', go: 'Record yours' },
-  { icon: UsersIcon, href: '/practice.html', when: 'Before', title: 'Practise with the family', text: 'A strict father, a sweet mother and a nosy aunty. See exactly which answer hurt you.', go: 'Meet them' },
+  { icon: UsersIcon, href: '/practice.html', when: 'Before', title: 'Practise with the family', text: 'A strict father, a sweet mother and a nosy aunty, in 11 languages. See exactly which answer hurt you.', go: 'Meet them' },
   { icon: EarIcon, href: '/earpiece.html', when: 'During', title: 'Wear the earpiece', text: 'It listens on its own, answers in about a second, and shows you what you are saying.', go: 'Set it up', isMain: true },
   { icon: HeartHandshakeIcon, href: '/together.html', when: 'After', title: 'Just you two', text: 'Eight big questions, from money to children. Each of you answers alone, then see where you agree.', go: 'Talk it through' },
   { icon: HistoryIcon, href: '/earpiece.html', when: 'After', title: 'Look back', text: 'See what you had to answer alone, what they may ask next, and what you could ask them.', go: 'After the meeting' },

@@ -7,7 +7,7 @@
 Help for the day you meet the person you may marry, and their family.
 
 - **Prepare:** name the family's town. An agent searches the web and tells you how to greet them, what to bring, what to ask about and three lines to learn, with the pages it read.
-- **Before:** practise with a strict father, a sweet mother or a nosy aunty. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
+- **Before:** practise with a strict father, a sweet mother or a nosy aunty, in any of 11 languages, with the English shown. They ask six questions, cut you off when you ramble and score each answer. Or record a 28-second introduction and get it back in the family's language, in your own voice.
 - **During:** anyone in the room asks "kitna kamate ho?" in one of 10 Indian languages or English. You hear a short, true answer in your earphones, in their language, and say it yourself.
 - **Just you two:** one phone, eight big questions. Each of you answers alone in your own language, by voice or typing, then you both see where you agree. Two models have to think so before it says that you do.
 - **After:** see what they may ask next and what you could ask them, and send a kind message: meet again, need time, not for me, or please tell us either way.
@@ -58,7 +58,7 @@ Use it openly, like an interpreter, and tell the family it is on. What they say 
 | Product | Job |
 |---|---|
 | Saaras v4 | Hears the question and detects its language |
-| Sarvam 105B | Decides if it was a question, writes the answer, suggests honest replies to new questions, shows how to pronounce them; plays the practice family and coaches you |
+| Sarvam 105B | Decides if it was a question, writes the answer, suggests honest replies to new questions, shows how to pronounce them; plays the practice family in 11 languages and coaches you |
 | Prism | Checks every answer against your facts and the question; marks practice answers |
 | Bulbul v4 Flash | Whispers the answer, streamed; gives the practice family their voices |
 | Sarvam Translate | Shows what your answer means, as a second opinion from a different model |
@@ -99,6 +99,8 @@ What made it faster:
 ## Honest suggestions, checked
 
 - **Is it a question for you?** Nine tricky lines, such as "Sharma ji, is your knee better?" and "Will you help with the housework?": all nine right, up from seven with the earlier rules. It relies on your name being in your details.
+- **Example answers in practice** are fixed too. When the model wrote them, 13 of 15 had gaps in them, and once told not to leave gaps it invented a brother. Now there is one for each of the 18 questions, with the parts only you know marked in yellow.
+- **The practice family's lines** were written in Hindi and English, drafted by Sarvam 105B in the other nine languages, translated back by a second model to find mistakes, and corrected. Native speakers have not checked them yet.
 - **Messages to the family** use fixed wording and are only translated. An earlier version let the model write them, and it once added a son nobody had mentioned.
 
 ## Run it

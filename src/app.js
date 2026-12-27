@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { debrief } from './debrief.js';
-import { isLanguage } from '../shared/languages.js';
+import { isLanguage, PRACTICE } from '../shared/languages.js';
 import { readFacts, readPhone } from './earpiece.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
 import { explainAnswer } from './meaning.js';
 import * as rules from './meeting.js';
 import { createHost } from './host.js';
-import { PEOPLE } from './people.js';
+import { linesFor, PEOPLE } from './people.js';
 import { SarvamError } from './sarvam.js';
 import { writeMessage } from './message.js';
 import { createPolite } from './polite.js';
@@ -32,7 +32,7 @@ const UPSTREAM = {
 };
 
 // Keeps his reaction from running into the next question when it is spoken.
-const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}।`);
+const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}.`);
 
 export function createApp({ sarvam, whisper, details, introduction, agent, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
   const politely = createPolite({ sarvam });
@@ -58,19 +58,27 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
     const name = String(body.name ?? '').trim().slice(0, 40);
     const person = Object.hasOwn(PEOPLE, body.person ?? 'father') ? body.person ?? 'father' : null;
     if (!person) throw new HttpError(400, 'Choose who to practise with');
+    const language = body.language ?? 'hi-IN';
+    if (!PRACTICE.includes(language)) throw new HttpError(400, 'Choose a language they can speak');
     if (!name) throw new HttpError(400, 'Enter your name');
     const id = randomUUID();
-    const meeting = { ...rules.createMeeting({ name, person }), touched: now() };
+    const meeting = { ...rules.createMeeting({ name, person, language }), touched: now() };
     meetings.set(id, meeting);
+    const host = hostOf(meeting);
+    const welcome = (code) => `${linesFor(person, code).welcome.replace('{name}', () => name)} ${rules.currentQuestion(meeting, code)}`;
     const [opening, interruption] = await Promise.all([
-      hosts[person].say(`आइए ${name}, ${PEOPLE[person].welcome} ${rules.currentQuestion(meeting)}`),
-      hosts[person].say(PEOPLE[person].interruption),
+      host.say(welcome(language)),
+      host.say(linesFor(person, language).interruption),
     ]);
+    if (language !== 'en-IN') {
+      opening.means = welcome('en-IN');
+      interruption.means = linesFor(person, 'en-IN').interruption;
+    }
     return { id, mood: meeting.mood, total: rules.questionsFor(meeting).length, opening, interruption };
   }
 
   async function answer(meeting, request, interrupted) {
-    const host = hosts[meeting.person];
+    const host = hostOf(meeting);
     if (meeting.done) throw new HttpError(409, 'This meeting is over');
     const question = rules.currentQuestion(meeting);
     const heard = await hear(request);
@@ -81,8 +89,13 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
     ]);
     const turn = rules.recordAnswer(meeting, { heard, marks, interrupted });
     const verdict = meeting.done ? rules.verdict(meeting) : null;
-    const words = verdict ? await host.close(heard, verdict) : `${asSentence(reaction)} ${rules.currentQuestion(meeting)}`;
-    return { turn, mood: meeting.mood, verdict, weakest: verdict && rules.weakestTurn(meeting), ...(await host.say(words)) };
+    const improvised = verdict ? await host.close(heard, verdict) : asSentence(reaction);
+    const [spoken, meaning] = await Promise.all([
+      host.say(verdict ? improvised : `${improvised} ${rules.currentQuestion(meeting)}`),
+      host.meaning(improvised),
+    ]);
+    const next = verdict || meeting.language === 'en-IN' ? '' : rules.currentQuestion(meeting, 'en-IN');
+    return { turn, mood: meeting.mood, verdict, weakest: verdict && rules.weakestTurn(meeting), ...spoken, means: `${meaning} ${next}`.trim() };
   }
 
   function findTurn(meeting, index) {
@@ -94,7 +107,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
   async function retry(meeting, request, index) {
     const before = findTurn(meeting, index);
     const heard = await hear(request);
-    const marks = await hosts[meeting.person].mark(before.question, heard);
+    const marks = await hostOf(meeting).mark(before.question, heard);
     if (!marks) throw new HttpError(502, 'Scoring is not available. Try again.');
     return { heard, marks, change: rules.moodChange(marks, false), before: before.change };
   }
@@ -145,7 +158,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
   }
 
   // Behind a host's proxy the last address is the one the proxy itself saw; earlier ones can be made up.
-  const hosts = Object.fromEntries(Object.keys(PEOPLE).map((person) => [person, createHost({ sarvam, person, log })]));
+  const hostOf = ({ person, language }) => createHost({ sarvam, person, language, log });
   const visitor = (request) => (trustProxy && request.headers['x-forwarded-for']?.split(',').at(-1).trim()) || request.socket.remoteAddress;
 
   async function route(request, response) {
@@ -214,7 +227,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
       const work = {
         answer: () => answer(meeting, request, searchParams.has('interrupted')),
         retry: () => retry(meeting, request, index),
-        coach: () => hosts[meeting.person].coach(findTurn(meeting, index)),
+        coach: () => hostOf(meeting).coach(findTurn(meeting, index), index),
       }[action];
       return sendJson(response, 200, await exclusively(meeting, work));
     }

@@ -8,6 +8,8 @@ export const LANGUAGES = {
   'mai-IN': { name: 'Maithili', voice: 'hi-IN' }, 'kok-IN': { name: 'Konkani', voice: 'hi-IN' },
   'doi-IN': { name: 'Dogri', voice: 'hi-IN' }, 'sd-IN': { name: 'Sindhi', voice: 'hi-IN' },
 };
+// The ones with their own voice, which are also the ones the practice family speaks.
+export const PRACTICE = Object.keys(LANGUAGES).filter((code) => !LANGUAGES[code].voice);
 export const isLanguage = (code) => Object.hasOwn(LANGUAGES, code);
 export const languageName = (code) => LANGUAGES[code]?.name;
 export const voiceFor = (code) => LANGUAGES[code]?.voice ?? code;

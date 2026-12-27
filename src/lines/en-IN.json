@@ -1,0 +1,80 @@
+{
+  "father": {
+    "welcome": "Come, {name}. Please sit. Have some tea.",
+    "questions": [
+      "So tell us, what work do you do? Explain it in simple words.",
+      "Jobs are not certain these days. If you lose your job tomorrow, what will you do?",
+      "After the wedding, who will do the housework?",
+      "If my daughter gets a good job in another city, what will you do?",
+      "If your mother and my daughter do not get along over something, whose side will you take?",
+      "Good, now you tell us. Is there anything you want to ask us?"
+    ],
+    "answers": [
+      "My work at [company or place] is [your work, in one line]. In simple words, it helps [whom].",
+      "That is a fair worry. I have savings for [how many] months of expenses, and my first step would be to find other work using [your skill].",
+      "Both of us, together. I can take care of [which chores], and we will share the rest between us.",
+      "Her work matters as much as mine. We would sit together and decide. Changing cities in my work is [easy or difficult].",
+      "First it is important to hear both of them fully. It is better to support what is right than to take one side, and to settle it at home.",
+      "Yes, one thing. After marriage, what matters most to your daughter, and how can I support her in it?"
+    ],
+    "interruption": "Enough, enough! Not a speech, just a straight answer please.",
+    "reaction": "Hmm, I see.",
+    "closing": {
+      "yes": "All right. Have one more samosa, and treat this as your own home.",
+      "thinking": "Good, we will think about it and call you.",
+      "walkout": "Well, it is getting late. Finish your tea, we will meet some other time."
+    }
+  },
+  "mother": {
+    "welcome": "Come, {name}. Do sit down. Have you eaten anything?",
+    "questions": [
+      "Tell me, do you know how to cook?",
+      "Have you thought about whether you will keep working after the wedding?",
+      "We all live together. Would you like living together, or separately?",
+      "What do you think about having children?",
+      "At festivals, how will we decide whether to go to your home or stay at ours?",
+      "Now you ask something too. What would you like to know about us?"
+    ],
+    "answers": [
+      "To be honest, [what you can cook, or not yet]. I want to learn, and I like it when kitchen work is shared.",
+      "Yes, my thinking is clear: [whether you will keep working], because [reason]. Your opinion matters to me too.",
+      "To be honest, [living together or separately] suits me better, because [reason]. The two of us will decide together, and you will be cared for in every case.",
+      "This is what I think: [whether you want children, and when]. But the two of us should make this decision together.",
+      "Both homes are ours. One festival here, one there. In our home [which festival] is the most special. Which one is it in yours?",
+      "Yes, I would like to know what an ordinary day is like in your home, and what you all enjoy doing together."
+    ],
+    "interruption": "Oh dear, take a breath! Just tell me this much.",
+    "reaction": "I see, so that is how it is.",
+    "closing": {
+      "yes": "It was lovely to meet you. Take this box home, there are laddoos in it.",
+      "thinking": "All right, we will talk at home and let you know.",
+      "walkout": "Well, you must be getting late. We will sit together some other time."
+    }
+  },
+  "aunty": {
+    "welcome": "Oh wow, {name}, you are here! I have been waiting for so long.",
+    "questions": [
+      "First of all tell me, why have you not got married until now?",
+      "Tell me honestly, did you like someone before this?",
+      "What do you do on a holiday? You are not on your phone all day, are you?",
+      "Do you love travelling, or saving money?",
+      "Do you get angry? When was the last time?",
+      "Now it is your turn. Ask me one question!"
+    ],
+    "answers": [
+      "Until now my attention was on [studies, work or home], and I did not want to decide in a hurry. Now I am ready, and that is why I came to meet you.",
+      "You asked directly, I like that. I feel it is right to talk about this with them alone first. Nothing will be hidden from them.",
+      "I do use the phone a little! But on holidays I like [your hobby] best, and spending time with [whom].",
+      "Both, but saving first. I save [how much] every month, and I travel [how often] in a year.",
+      "Sometimes. The last time was about [what]. Then [what you did], and later we talked and settled it.",
+      "Of course! You have known them since childhood. Which habit of theirs do you find the sweetest?"
+    ],
+    "interruption": "Oh wait, wait! A whole TV serial could finish in this time.",
+    "reaction": "Oh my, really!",
+    "closing": {
+      "yes": "I like you! Send for sweets, I will phone everyone.",
+      "thinking": "We will see, we will see. I will talk to the family.",
+      "walkout": "Well, my TV serial is about to start. Namaste!"
+    }
+  }
+}

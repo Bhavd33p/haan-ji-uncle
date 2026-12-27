@@ -1,4 +1,4 @@
-import { PEOPLE } from './people.js';
+import { linesFor } from './people.js';
 
 export const START_MOOD = 50;
 export const WALKOUT_MOOD = 10;
@@ -24,16 +24,16 @@ export function moodChange(marks, interrupted) {
   return Math.round(change) - (interrupted ? INTERRUPTED_PENALTY : 0);
 }
 
-export function createMeeting({ person = 'father', ...guest }) {
-  return { guest, person, mood: START_MOOD, turns: [], done: false, busy: false };
+export function createMeeting({ person = 'father', language = 'hi-IN', ...guest }) {
+  return { guest, person, language, mood: START_MOOD, turns: [], done: false, busy: false };
 }
 
-export const questionsFor = (meeting) => PEOPLE[meeting.person].questions;
-export const currentQuestion = (meeting) => questionsFor(meeting)[meeting.turns.length];
+export const questionsFor = (meeting, language = meeting.language) => linesFor(meeting.person, language).questions;
+export const currentQuestion = (meeting, language) => questionsFor(meeting, language)[meeting.turns.length];
 
 export function recordAnswer(meeting, { heard, marks, interrupted }) {
   const change = marks ? moodChange(marks, interrupted) : 0;
-  const turn = { question: currentQuestion(meeting), heard, marks, interrupted, change };
+  const turn = { question: currentQuestion(meeting), means: currentQuestion(meeting, 'en-IN'), heard, marks, interrupted, change };
   meeting.turns.push(turn);
   meeting.mood = clampMood(meeting.mood + change);
   meeting.done = meeting.turns.length === questionsFor(meeting).length || meeting.mood <= WALKOUT_MOOD;

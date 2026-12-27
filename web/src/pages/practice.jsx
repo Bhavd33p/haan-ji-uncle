@@ -3,13 +3,14 @@ import { DoorOpenIcon, LightbulbIcon, MicIcon, MicOffIcon, PhoneIcon, PhoneOffIc
 import { cn } from 'cn';
 import { Family } from '@/components/family';
 import { Layout, mount } from '@/components/layout';
-import { Labelled, Lead, Note, Page, Problem, Title } from '@/components/parts';
+import { Labelled, LanguageSelect, Lead, Note, Page, Problem, Title } from '@/components/parts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { PRACTICE } from '@shared/languages.js';
 import { api, explain } from '@/lib/api';
 import * as call from '@/lib/call';
 import { record } from '@/lib/recorder';
@@ -81,6 +82,7 @@ const Split = ({ person, mood, children }) => (
 function Entry({ onStart }) {
   const [person, setPerson] = useState('father');
   const [name, setName] = useState('');
+  const [language, setLanguage] = useState('hi-IN');
   const [isOpening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [canCall, setCanCall] = useState(false);
@@ -93,7 +95,7 @@ function Entry({ onStart }) {
     // Unlocks audio playback while we are inside a click.
     voice.play().catch(() => {});
     try {
-      onStart({ ...await send('', { name, person }), person });
+      onStart({ ...await send('', { name, person, language }), person, language });
     } catch (problem) {
       setOpening(false);
       setError(explain(problem));
@@ -102,7 +104,7 @@ function Entry({ onStart }) {
   return (
     <Split person={person}>
       <Title>Meet the family</Title>
-      <Lead>Six questions. Ramble and you get cut off. Afterwards, see which answer hurt you and try it again.</Lead>
+      <Lead>Six questions, in any of {PRACTICE.length} languages. Ramble and you get cut off. Afterwards, see which answer hurt you and try it again.</Lead>
       <Card className="mt-6">
         <CardContent>
           <form onSubmit={join} className="grid gap-5">
@@ -117,6 +119,7 @@ function Entry({ onStart }) {
               </RadioGroup>
               <p aria-live="polite" className="mt-3">{host.about}</p>
             </div>
+            <Labelled label="They speak" hint="You see what they mean in English. Answer in any language."><LanguageSelect only={PRACTICE} value={language} onChange={setLanguage} /></Labelled>
             <Labelled label="Your name"><Input value={name} onChange={({ target }) => setName(target.value)} maxLength={40} autoComplete="given-name" required /></Labelled>
             <Button size="lg" disabled={isOpening}><DoorOpenIcon />{isOpening ? `${host.name} is coming to the door…` : 'Ring the doorbell'}</Button>
           </form>
@@ -136,7 +139,7 @@ function Entry({ onStart }) {
 function Room({ meeting, onEnd }) {
   const host = PEOPLE[meeting.person];
   const [mood, setMood] = useState(meeting.mood);
-  const [line, setLine] = useState(meeting.opening.line);
+  const [said, setSaid] = useState(meeting.opening);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [isBusy, setBusy] = useState(false);
@@ -155,7 +158,7 @@ function Room({ meeting, onEnd }) {
     const result = await send(`/${meeting.id}/answer${interrupted ? '?interrupted' : ''}`, body, type);
     turns.current.push(result.turn);
     setMood(result.mood);
-    setLine(result.line);
+    setSaid(result);
     setStatus(result.turn.marks ? `That answer: ${signed(result.turn.change)}` : 'That answer could not be scored.');
     // Not awaited, so the guest can answer over them.
     play(result);
@@ -165,7 +168,7 @@ function Room({ meeting, onEnd }) {
     let cutOff = Promise.resolve();
     setStatus('Listening. Pause when you are done.');
     const answer = await listen(() => {
-      setLine(meeting.interruption.line);
+      setSaid(meeting.interruption);
       cutOff = play(meeting.interruption);
     });
     if (!answer) throw new Error(UNHEARD);
@@ -178,7 +181,10 @@ function Room({ meeting, onEnd }) {
       <Card>
         <CardContent className="grid gap-5">
           <div><p className="mb-1.5 font-semibold">{host.name}’s mood: {mood} out of 100</p><Progress value={mood} className="h-3" aria-label="Mood" /></div>
-          <p lang="hi" aria-live="polite" className="rounded-lg bg-marigold/30 p-4 text-2xl leading-snug font-semibold">{line}</p>
+          <div aria-live="polite" className="rounded-lg bg-marigold/30 p-4">
+            <p lang={meeting.language} className="text-2xl leading-snug font-semibold">{said.line}</p>
+            {said.means && <p lang="en" className="mt-2">{said.means}</p>}
+          </div>
           <p role="status" className="min-h-7 font-semibold">{status}</p>
           <Button size="lg" variant={isRecording ? 'destructive' : 'default'} disabled={isBusy && !isRecording} onClick={speak}>{isRecording ? <><SquareIcon />I have finished</> : <><MicIcon />Answer</>}</Button>
           <form className="flex items-end gap-2.5" onSubmit={(event) => { event.preventDefault(); if (text.trim()) attempt(async () => { await submit({ text }); setText(''); }); }}>
@@ -193,19 +199,20 @@ function Room({ meeting, onEnd }) {
 }
 
 // What only the guest knows is in [square brackets].
-function Advice({ why, try_saying: line }) {
-  const parts = line.split(/\[([^\]]+)\]/);
+const slots = (line) => line.split(/\[([^\]]+)\]/).map((part, i) => (i % 2 ? <mark key={i} className="rounded bg-marigold px-1.5 text-plum">{part}</mark> : part));
+function Advice({ why, try_saying: line, means, language }) {
   return (
     <div className="rounded-lg bg-secondary p-4">
       <p>{why}</p>
       <p className="mt-3 font-semibold">You could say</p>
-      <p lang="hi" className="text-lg leading-relaxed">{parts.map((part, i) => (i % 2 ? <mark key={i} className="rounded bg-marigold px-1.5 text-plum">{part}</mark> : part))}</p>
-      {parts.length > 1 && <Note className="mt-2">Put your own details in the yellow parts, and keep them true.</Note>}
+      <p lang={language} className="text-lg leading-relaxed">{slots(line)}</p>
+      {language !== 'en-IN' && <p className="mt-2 leading-relaxed">In English: {slots(means)}</p>}
+      {line.includes('[') && <Note className="mt-2">Put your own details in the yellow parts, and keep them true.</Note>}
     </div>
   );
 }
 
-function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
+function Turn({ turn, index, isWorst, meeting, isBusy, setBusy }) {
   const [result, setResult] = useState('');
   const [advice, setAdvice] = useState('');
   const [coaching, setCoaching] = useState(null);
@@ -220,12 +227,12 @@ function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
     const answer = await listen();
     if (!answer) throw new Error(UNHEARD);
     setResult('Scoring…');
-    const scored = await send(`/${meetingId}/retry/${index}`, answer.clip, answer.clip.type || 'audio/webm');
+    const scored = await send(`/${meeting.id}/retry/${index}`, answer.clip, answer.clip.type || 'audio/webm');
     setResult(`Before ${signed(scored.before)}, now ${signed(scored.change)}. ${describe(scored.marks)}`);
   }, setResult));
   const coach = () => attempt(async () => {
     setAdvice('Thinking…');
-    const found = await send(`/${meetingId}/coach/${index}`);
+    const found = await send(`/${meeting.id}/coach/${index}`);
     setAdvice('');
     setCoaching(found);
   }, setAdvice);
@@ -233,7 +240,8 @@ function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
     <li>
       <Card className={cn('gap-3', isWorst && 'border-2 border-destructive')}>
         <CardHeader>
-          <div className="flex items-start justify-between gap-4"><CardTitle className="text-lg leading-snug">{turn.question}</CardTitle><Badge variant={turn.change < 0 ? 'destructive' : 'secondary'} className="text-base">{turn.marks ? signed(turn.change) : '–'}</Badge></div>
+          <div className="flex items-start justify-between gap-4"><CardTitle lang={meeting.language} className="text-lg leading-snug">{turn.question}</CardTitle><Badge variant={turn.change < 0 ? 'destructive' : 'secondary'} className="text-base">{turn.marks ? signed(turn.change) : '–'}</Badge></div>
+          {meeting.language !== 'en-IN' && <Note>{turn.means}</Note>}
           {isWorst && <p className="font-semibold text-destructive">This one hurt you</p>}
         </CardHeader>
         <CardContent className="grid gap-3">
@@ -244,7 +252,7 @@ function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
             <Button size="sm" variant="outline" disabled={isBusy} onClick={coach}><LightbulbIcon />What should I have said?</Button>
           </div>
           <div aria-live="polite" className="font-semibold">{result && <p>{result}</p>}{advice && <p>{advice}</p>}</div>
-          {coaching && <Advice {...coaching} />}
+          {coaching && <Advice {...coaching} language={meeting.language} />}
         </CardContent>
       </Card>
     </li>
@@ -256,7 +264,7 @@ function Replay({ meeting, result, onAgain }) {
   return (
     <Page>
       <Title>{VERDICTS[result.verdict](PEOPLE[meeting.person])}</Title>
-      <ol className="mt-7 grid gap-4">{result.turns.map((turn, index) => <Turn key={index} turn={turn} index={index} isWorst={index === result.weakest && turn.change < 0} meetingId={meeting.id} isBusy={isBusy} setBusy={setBusy} />)}</ol>
+      <ol className="mt-7 grid gap-4">{result.turns.map((turn, index) => <Turn key={index} turn={turn} index={index} isWorst={index === result.weakest && turn.change < 0} meeting={meeting} isBusy={isBusy} setBusy={setBusy} />)}</ol>
       <Button size="lg" className="mt-6" onClick={onAgain}><RotateCcwIcon />Meet the family again</Button>
     </Page>
   );
