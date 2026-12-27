@@ -99,6 +99,8 @@ What made it faster:
 ## Honest suggestions, checked
 
 - **Is it a question for you?** Nine tricky lines, such as "Sharma ji, is your knee better?" and "Will you help with the housework?": all nine right, up from seven with the earlier rules. It relies on your name being in your details.
+- **Questions about your relatives,** such as "Is your sister married?", were often ignored: 27 of 44 right in a test that mixed them with small talk. When the first model says nobody asked, a second request now looks only for these: 30 of 31 on a longer list. It still takes "I have a younger sister", said by the guest, for a question.
+- **Is it in your details?** The checking model scored covered questions 0.48 or more and the others 0.07 or less, so the cut-off is 0.4. It used to be 0.8, which sometimes missed who is at home.
 - **Example answers in practice** are fixed too. When the model wrote them, 13 of 15 had gaps in them, and once told not to leave gaps it invented a brother. Now there is one for each of the 18 questions, with the parts only you know marked in yellow.
 - **The practice family's lines** were written in Hindi and English, drafted by Sarvam 105B in the other nine languages, translated back by a second model to find mistakes, and corrected. Native speakers have not checked them yet.
 - **Messages to the family** use fixed wording and are only translated. An earlier version let the model write them, and it once added a son nobody had mentioned.

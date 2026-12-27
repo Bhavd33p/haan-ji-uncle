@@ -147,3 +147,13 @@ test('a fact it overlooked is found by the second model, and still has to pass t
   assert.equal((await using(0.9)(said)).line, 'I rent a flat');
   assert.equal((await using(0.2)(said)).kind, 'question');
 });
+
+test('a question about a relative gets a second look, and a statement stays quiet', async () => {
+  const using = (asks) => createEarpiece({ voice: 'v', log() {}, sarvam: {
+    chatJson: async ({ name }) => ({ whisper: { asked: false, basis: 'not_in_facts', line: '' }, relatives: { asks, about: 'guests_relative' }, meaning: { line: 'Is your sister married?' } })[name],
+    decide: async () => ({ covered: 0.02, other: 0, pet: 0 }), speakStream: async () => null,
+  } });
+  const said = { heard: 'आपकी बहन की शादी हो गई है?', language: 'hi-IN', facts: { family: 'One sister' }, understands: 'en-IN' };
+  assert.equal((await using(true)(said)).line, 'Is your sister married?');
+  assert.equal((await using(false)(said)).asked, false);
+});

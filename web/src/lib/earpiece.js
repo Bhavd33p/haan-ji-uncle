@@ -395,7 +395,7 @@ async function watchMeeting() {
     if (over()) return;
     say('Thinking…');
     const answered = new Promise((resolve) => { settled = resolve; });
-    await ask({ text: line });
+    await ask({ text: line, language });
     if (over()) return;
     if (get().error) return void pause(get().error);
     await Promise.race([answered, wait(SETTLE_MS)]);
