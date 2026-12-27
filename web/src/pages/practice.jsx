@@ -192,9 +192,23 @@ function Room({ meeting, onEnd }) {
   );
 }
 
+// What only the guest knows is in [square brackets].
+function Advice({ why, try_saying: line }) {
+  const parts = line.split(/\[([^\]]+)\]/);
+  return (
+    <div className="rounded-lg bg-secondary p-4">
+      <p>{why}</p>
+      <p className="mt-3 font-semibold">You could say</p>
+      <p lang="hi" className="text-lg leading-relaxed">{parts.map((part, i) => (i % 2 ? <mark key={i} className="rounded bg-marigold px-1.5 text-plum">{part}</mark> : part))}</p>
+      {parts.length > 1 && <Note className="mt-2">Put your own details in the yellow parts, and keep them true.</Note>}
+    </div>
+  );
+}
+
 function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
   const [result, setResult] = useState('');
   const [advice, setAdvice] = useState('');
+  const [coaching, setCoaching] = useState(null);
   const { isRecording, listen, stop } = useListener();
   async function attempt(work, show) {
     if (isBusy) return;
@@ -211,8 +225,9 @@ function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
   }, setResult));
   const coach = () => attempt(async () => {
     setAdvice('Thinking…');
-    const coaching = await send(`/${meetingId}/coach/${index}`);
-    setAdvice(`${coaching.why} Try: “${coaching.try_saying}”`);
+    const found = await send(`/${meetingId}/coach/${index}`);
+    setAdvice('');
+    setCoaching(found);
   }, setAdvice);
   return (
     <li>
@@ -229,6 +244,7 @@ function Turn({ turn, index, isWorst, meetingId, isBusy, setBusy }) {
             <Button size="sm" variant="outline" disabled={isBusy} onClick={coach}><LightbulbIcon />What should I have said?</Button>
           </div>
           <div aria-live="polite" className="font-semibold">{result && <p>{result}</p>}{advice && <p>{advice}</p>}</div>
+          {coaching && <Advice {...coaching} />}
         </CardContent>
       </Card>
     </li>

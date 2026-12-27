@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
+import { FRAMES } from '../src/frames.js';
 import { PEOPLE } from '../src/people.js';
 import { createSarvam } from '../src/sarvam.js';
 
@@ -74,7 +75,7 @@ test('a full meeting reaches a verdict, coaching and a retry', async () => {
   let last;
   do last = await (await post(`/${id}/answer`, clip)).json(); while (!last.verdict);
   assert.equal(last.verdict, 'walkout');
-  assert.equal((await (await post(`/${id}/coach/${last.weakest}`)).json()).try_saying, 'c');
+  assert.equal((await (await post(`/${id}/coach/${last.weakest}`)).json()).try_saying, FRAMES[QUESTIONS[last.weakest]]);
   score = 0.9;
   const retry = await (await post(`/${id}/retry/${last.weakest}`, clip)).json();
   assert.ok(retry.change > retry.before);
@@ -86,4 +87,10 @@ test('each person asks their own questions in their own voice, and a stranger is
   assert.ok(opening.line.endsWith(PEOPLE.mother.questions[0]));
   assert.equal(new Set(Object.values(PEOPLE).map(({ voice }) => voice)).size, 3);
   assert.equal((await post('', { name: 'Asha', person: 'toString' })).status, 400);
+});
+
+test('every question has a hand-written answer with labelled slots and no empty gaps', () => {
+  const questions = Object.values(PEOPLE).flatMap((person) => person.questions);
+  assert.deepEqual(Object.keys(FRAMES).sort(), [...questions].sort());
+  for (const line of Object.values(FRAMES)) assert.doesNotMatch(line, /_|\[\s*\]|\p{L}\/\p{L}/u);
 });
