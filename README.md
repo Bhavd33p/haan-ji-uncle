@@ -2,7 +2,7 @@
 
 **[Try it live](https://haan-ji-uncle.onrender.com)** (the first page can take up to a minute to open). Choose "Watch a live meeting": three people ask in five languages and you hear every answer. It needs no microphone and no details.
 
-**[Watch the 76-second tour](docs/tour.mp4)**: the whole app, from the town guide to the message afterwards. The voices are Sarvam's. There is also an older [81-second tutorial](docs/tutorial.mp4) of the earpiece alone, in five languages.
+**[Watch the 94-second tour](docs/tour.mp4)**: the whole app, from the culture guide to the message afterwards. The voices are Sarvam's. There is also an older [81-second tutorial](docs/tutorial.mp4) of the earpiece alone, in five languages.
 
 Help for the day you meet the person you may marry, and their family.
 
