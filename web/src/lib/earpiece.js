@@ -16,6 +16,7 @@ const SPEAK_MS = 15_000;
 // A whole meeting to watch. The questions are fixed; every answer is made live from the sample details.
 const MEETING = [
   { as: 'father', who: 'Sharma ji', language: 'hi-IN', line: 'बेटा, काम क्या करते हो?' },
+  { as: 'mother', who: 'Sunita ji', language: 'ta-IN', line: 'உங்களுக்காக நானே பாயசம் செய்திருக்கிறேன்.', isTalk: true },
   { as: 'mother', who: 'Sunita ji', language: 'ta-IN', line: 'வீடு சொந்த வீடா, வாடகை வீடா?' },
   { as: 'aunty', who: 'Pinky aunty', language: 'bn-IN', line: 'বাড়িতে কে কে আছেন?' },
   { as: 'father', who: 'Sharma ji', language: 'mr-IN', line: 'तुमच्याकडे कोणती गाडी आहे?' },
@@ -24,7 +25,9 @@ const MEETING = [
 const NO_TURN = { heard: '', heardIn: '', asked: '', kind: '', line: '', lineIn: '', sayAs: '', means: '', choices: null };
 const FRESH = {
   ...NO_TURN, screen: 'setup', status: '', step: 0, language: '', error: '', mood: 50, canRepeat: false,
-  isListening: false, isWatching: false, isSample: false, isSpeaking: false, speaksAs: 'man', hears: 'both', speed: 'slow', mics: [], mic: '',
+  isListening: false, isWatching: false, isSample: false, isSpeaking: false, speaksAs: 'man', hears: 'both', speed: 'slow', follow: 'screen', mics: [], mic: '',
+  // Everything said in the room, newest last. It is kept on this page only.
+  talk: [],
 };
 
 export const store = createStore(FRESH);
@@ -44,6 +47,8 @@ let skipAhead = () => {};
 // Counts up whenever a watched meeting has to stop.
 let watching = 0;
 let settled = () => {};
+// What happens once the last voice has played, so that repeating it ends the same way.
+let afterVoice = () => {};
 let onLevel = () => {};
 
 // `step` lights up where the guest is: the family asks, the earphones whisper, the guest answers.
@@ -72,10 +77,17 @@ function yourTurn() {
   if (get().screen === 'live') say(answer?.kind === 'answer' ? 'Your turn. Say it your way.' : 'Your turn', 2);
   settled();
 }
+// They only told the guest something, so nobody is waiting for an answer.
+function understood() {
+  listener?.mute(false);
+  if (get().screen === 'live' && !get().isWatching) idle();
+  settled();
+}
 const idle = () => say(listener ? 'Listening for a question' : 'Paused. Nothing is being heard.');
 
 // How the answer sounds in the guest's ear, sent with everything that is whispered to them.
 const inEar = () => ({ understands: details.understands, hears: details.hears, speed: details.speed });
+const note = (turn, entry) => set({ talk: [...get().talk, { id: turn, said: '', ...entry }] });
 export function adjust(name, value) {
   details = { ...details, [name]: value };
   set({ [name]: value });
@@ -87,8 +99,9 @@ function clearChoices() {
   listener?.expectNumber(false);
   set({ choices: null });
 }
-function show(result) {
+function show(turn, result) {
   answer = result;
+  note(turn, { heard: result.heard, language: result.language, said: result.kind === 'question' ? result.line ?? '' : '', isQuestion: true });
   turns.push({ heard: result.heard, line: result.line, kind: result.kind, language: result.language });
   clearChoices();
   const isAnswer = result.kind === 'answer';
@@ -103,7 +116,7 @@ async function translate(turn, { heard, line, language, means: known }) {
   const { asked, means, sayAs } = await api('/api/earpiece/meaning', { json: { heard, line, language, understands: details.understands, hasMeaning: Boolean(known) } });
   if (turn !== asking) return;
   // The guest's own words need no translating back.
-  set({ ...(sayAs && { sayAs }), ...(means && heard && { means }), ...(asked && { asked }) });
+  set({ ...(sayAs && { sayAs }), ...(means && heard && { means }), ...(asked && { asked, talk: get().talk.map((entry) => (entry.id === turn && !entry.said ? { ...entry, said: asked } : entry)) }) });
 }
 
 // Keeps a chosen answer, so the same question is covered next time.
@@ -118,7 +131,7 @@ function remember(question, meaning) {
 // Whispers the best reply, first what it means and then how to say it. The others stay on screen in case it is not true.
 async function suggest(turn, { heard, language }, explained) {
   set({ choices: { isLoading: true, options: [] } });
-  const { speaksAs, understands, theySpeak, hears, speed, phone, ...facts } = details;
+  const { speaksAs, understands, theySpeak, hears, speed, follow, phone, ...facts } = details;
   const result = await api('/api/earpiece/suggest', { json: { heard, language, understands, speaksAs, facts } }).catch(() => null);
   if (turn !== asking) return;
   if (!result?.options.length) {
@@ -175,6 +188,7 @@ async function speak(turn, path, body, { finished = Promise.resolve(), signal, o
     if (!onResult(result)) return void reader.cancel();
     if (!result.spoken) return onSpoken();
     onPlay();
+    afterVoice = onSpoken;
     const voice = player.start(onSpoken);
     try {
       voice.push(bytes.subarray(split + 1));
@@ -236,25 +250,32 @@ function ask(question, options) {
   const explained = new Promise((resolve) => { done = resolve; });
   skipAhead = done;
   let offering = false;
-  const { speaksAs, understands, theySpeak, hears, speed, ...facts } = details;
+  let isTalk = false;
+  const { speaksAs, understands, theySpeak, hears, speed, follow, ...facts } = details;
   return speak(turn, '/api/earpiece', {
     // The guest may be saying a number in their own language.
-    ...question, facts, speaksAs, ...inEar(), theySpeak: pickers ? '' : theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
+    ...question, facts, speaksAs, ...inEar(), follow, theySpeak: pickers ? '' : theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
   }, {
     ...options,
-    onSpoken: () => (offering && turn === asking ? done() : yourTurn()),
+    onPlay: () => { whispering(); if (isTalk) say('Listen: this is what they said', 1); },
+    onSpoken: () => (isTalk ? understood() : offering && turn === asking ? done() : yourTurn()),
     onResult(result) {
       const picked = question.audio && pickers?.[numberSaid(result.heard)];
       if (picked) {
         picked();
         return false;
       }
+      if (!result.asked && result.said) {
+        isTalk = true;
+        note(turn, { heard: result.heard, language: result.language, said: result.said });
+        return true;
+      }
       if (!result.asked) {
-        idle();
-        if (question.text) set({ error: 'That did not sound like a question for you. Try wording it another way.' });
+        understood();
+        if (question.text && !get().isWatching) set({ error: 'That did not sound like a question for you. Try wording it another way.' });
         return false;
       }
-      show(result);
+      show(turn, result);
       if (result.kind === 'answer') { if (result.language) translate(turn, result).catch(() => {}); } else {
         offering = true;
         suggest(turn, result, explained);
@@ -357,13 +378,13 @@ function begin(values, isSample) {
   player ??= createPlayer();
   player.unlock();
   clearChoices();
-  set({ ...FRESH, screen: 'live', isSample, speaksAs: values.speaksAs, hears: values.hears, speed: values.speed });
+  set({ ...FRESH, screen: 'live', isSample, speaksAs: values.speaksAs, hears: values.hears, speed: values.speed, follow: values.follow });
   scrollTo(0, 0);
   keepAwake();
 }
 export function start(values) { save(values); begin(values, false); listen(); }
 export function trySample() { begin(SAMPLE, true); listen(); }
-export function watch() { begin(SAMPLE, true); watchMeeting(); }
+export function watch() { begin({ ...SAMPLE, follow: 'ear' }, true); watchMeeting(); }
 export function leave(screen) {
   recorder.drop();
   stopListening();
@@ -372,14 +393,14 @@ export function leave(screen) {
   set({ screen, error: '' });
   scrollTo(0, 0);
 }
-export function repeat() { if (player.again(yourTurn)) whispering(); }
+export function repeat() { if (player.again(() => afterVoice())) whispering(); }
 
 async function watchMeeting() {
   stopListening();
   const mine = watching;
   const over = () => mine !== watching;
   set({ isWatching: true });
-  for (const { as, who, language, line } of MEETING) {
+  for (const { as, who, language, line, isTalk } of MEETING) {
     const turn = nextTurn();
     clearChoices();
     set({ kind: '', line: '', sayAs: '', means: '' });
@@ -387,7 +408,7 @@ async function watchMeeting() {
     const asked = new Promise((resolve) => { heard = resolve; });
     await speak(turn, '/api/earpiece/say', { line, language, as }, {
       onResult() { set({ ...NO_TURN, heard: line, heardIn: language, language }); return true; },
-      onPlay: () => say(`${who} asks in ${languageName(language)}`),
+      onPlay: () => say(`${who} ${isTalk ? 'speaks' : 'asks'} in ${languageName(language)}`),
       onSpoken: () => heard(),
     });
     if (over()) return;

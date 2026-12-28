@@ -33,10 +33,11 @@ const TESTS = [['hi', 'बेटा जी, कितना कमाते ह�
 const STEPS = ['They ask', 'Earphones whisper', 'You answer'];
 const WISHES = [['yes', 'Meet again'], ['time', 'I need time'], ['no', 'Not for me'], ['ask', 'Please tell us either way']];
 
-function InYourEar({ hears, speed, onChange }) {
+function InYourEar({ hears, speed, follow, onChange }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Labelled label="In my earphones"><NativeSelect value={hears} onChange={({ target }) => onChange('hears', target.value)}><NativeSelectOption value="both">What it means, then what to say</NativeSelectOption><NativeSelectOption value="theirs">Only what to say, in their language</NativeSelectOption><NativeSelectOption value="own">Only what it means, in my language</NativeSelectOption></NativeSelect></Labelled>
+      <Labelled label="When they are not asking you" hint="Your microphone rests while it plays in your ear"><NativeSelect value={follow} onChange={({ target }) => onChange('follow', target.value)}><NativeSelectOption value="screen">Show me what they said</NativeSelectOption><NativeSelectOption value="ear">Whisper what they said, too</NativeSelectOption><NativeSelectOption value="off">Stay quiet</NativeSelectOption></NativeSelect></Labelled>
       <Labelled label="Speaking speed"><NativeSelect value={speed} onChange={({ target }) => onChange('speed', target.value)}><NativeSelectOption value="slower">Very slow, to repeat each word</NativeSelectOption><NativeSelectOption value="slow">Slow</NativeSelectOption><NativeSelectOption value="normal">Normal</NativeSelectOption></NativeSelect></Labelled>
     </div>
   );
@@ -128,7 +129,7 @@ function Setup() {
               <Labelled label="I understand"><LanguageSelect only={PRACTICE} value={facts.understands} onChange={(understands) => setFacts((now) => ({ ...now, understands }))} /></Labelled>
               <Labelled label="They mostly speak"><LanguageSelect any="Any language" value={facts.theySpeak} onChange={(theySpeak) => setFacts((now) => ({ ...now, theySpeak }))} /></Labelled>
             </div>
-            <InYourEar hears={facts.hears} speed={facts.speed} onChange={(name, value) => setFacts((now) => ({ ...now, [name]: value }))} />
+            <InYourEar hears={facts.hears} speed={facts.speed} follow={facts.follow} onChange={(name, value) => setFacts((now) => ({ ...now, [name]: value }))} />
           </CardContent>
         </Card>
         <Card className="mt-5 gap-3 bg-secondary">
@@ -200,11 +201,31 @@ function OneLine({ label, placeholder, maxLength, action, onSend }) {
   );
 }
 
-function More({ isSpeaking, mics, mic, hears, speed }) {
+function Talk({ talk }) {
+  return (
+    <ol className="grid gap-3">
+      {talk.map(({ id, heard, language, said, isQuestion }) => (
+        <li key={id} className="border-l-4 border-marigold pl-3">
+          <span className="block text-sm text-muted-foreground">{isQuestion ? 'They asked you' : 'They said'}{language && ` in ${languageName(language)}`}</span>
+          <span className="block font-medium">{said || heard}</span>
+          {said && <span lang={language || undefined} className="block text-[15px] text-muted-foreground">{heard}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function More({ isSpeaking, mics, mic, hears, speed, follow, talk }) {
   const [asked, setAsked] = useState([]);
   const heading = 'text-lg font-semibold';
   return (
     <Accordion type="multiple" className="mt-4 border-t">
+      {talk.length > 0 && (
+        <AccordionItem value="talk">
+          <AccordionTrigger className={heading}>The conversation so far</AccordionTrigger>
+          <AccordionContent className="px-1 text-base"><Talk talk={talk.toReversed()} /></AccordionContent>
+        </AccordionItem>
+      )}
       <AccordionItem value="test">
         <AccordionTrigger className={heading}>Nobody to ask you? Test it here</AccordionTrigger>
         <AccordionContent className="grid gap-4 px-1 text-base">
@@ -237,7 +258,7 @@ function More({ isSpeaking, mics, mic, hears, speed }) {
       <AccordionItem value="setup">
         <AccordionTrigger className={heading}>Voice, microphone and details</AccordionTrigger>
         <AccordionContent className="grid gap-4 px-1 text-base">
-          <InYourEar hears={hears} speed={speed} onChange={earpiece.adjust} />
+          <InYourEar hears={hears} speed={speed} follow={follow} onChange={earpiece.adjust} />
           {mics.length > 0 && <Labelled label="Microphone" hint="Pick the phone or laptop’s own, not the earphones"><NativeSelect value={mic} onChange={({ target }) => earpiece.listen(target.value)}>{!mics.some(({ id }) => id === mic) && <NativeSelectOption value={mic}>Default microphone</NativeSelectOption>}{mics.map(({ id, label }) => <NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}</NativeSelect></Labelled>}
           <Button variant="secondary" className="justify-self-start" onClick={() => earpiece.leave('setup')}>Change my details</Button>
         </AccordionContent>
@@ -247,7 +268,9 @@ function More({ isSpeaking, mics, mic, hears, speed }) {
 }
 
 function Live({ state }) {
-  const { status, step, language, heard, heardIn, asked, kind, line, lineIn, sayAs, means, choices, mood, error, isListening, isWatching, isSample } = state;
+  const { status, step, language, heard, heardIn, asked, kind, line, lineIn, sayAs, means, choices, mood, error, isListening, isWatching, isSample, talk } = state;
+  // In the sample meeting, the last remark makes way for the next line.
+  const latest = isWatching && talk.at(-1)?.heard !== heard ? null : talk.at(-1);
   const isOn = isListening || isWatching;
   return (
     <div data-step={step}>
@@ -259,6 +282,7 @@ function Live({ state }) {
             {heard || 'Put the phone or laptop on the table, facing them. When someone asks you something, the answer plays in your earphones.'}
             {asked && <span lang={undefined} className="block text-base text-muted-foreground [--muted-foreground:#6d3f55]">{asked}</span>}
           </div>
+          <div aria-live="polite">{latest && !latest.isQuestion && <p className="mt-2 rounded-lg bg-white/60 px-4 py-2 text-lg"><span className="block text-sm">They said, no answer needed</span><b>{latest.said}</b></p>}</div>
         </div>
       </div>
       <Family mood={mood} />
@@ -278,7 +302,7 @@ function Live({ state }) {
           <Button variant="outline" onClick={() => earpiece.leave('after')}><FlagIcon />Finish</Button>
         </div>
         {isSample && <Note className="mt-2">Using sample details: Rohan, a software engineer in Bengaluru.</Note>}
-        <More isSpeaking={state.isSpeaking} mics={state.mics} mic={state.mic} hears={state.hears} speed={state.speed} />
+        <More isSpeaking={state.isSpeaking} mics={state.mics} mic={state.mic} hears={state.hears} speed={state.speed} follow={state.follow} talk={talk} />
       </div>
       <Guest speaksAs={state.speaksAs} className="fixed right-[max(16px,calc(50vw-890px))] bottom-0 hidden w-[min(24vw,430px)] max-w-[calc(50vw-400px)] min-[1240px]:block" />
     </div>
@@ -329,7 +353,7 @@ function Message({ details, first }) {
   );
 }
 
-function After() {
+function After({ talk }) {
   const [{ turns, details }] = useState(earpiece.meeting);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -355,6 +379,7 @@ function After() {
       <div className="mt-6 grid gap-4">
         {lists.map(([title, items]) => <Card key={title} className="gap-3"><CardHeader><CardTitle className="font-title text-xl"><h2>{title}</h2></CardTitle></CardHeader><CardContent><ul className="list-disc space-y-1.5 pl-5">{items.map((item, i) => <li key={i}>{item}</li>)}</ul></CardContent></Card>)}
       </div>
+      {talk.length > 0 && <Card className="mt-4 gap-3"><CardHeader><CardTitle className="font-title text-xl"><h2>What was said</h2></CardTitle><CardDescription className="text-base">It disappears when you start again or close this page.</CardDescription></CardHeader><CardContent><Talk talk={talk} /></CardContent></Card>}
       <Problem>{error}</Problem>
       <Message details={details} first={turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands)} />
       <div className="mt-6 flex flex-wrap gap-3">
@@ -369,6 +394,6 @@ function Earpiece() {
   const state = useStore(earpiece.store);
   useEffect(earpiece.attend, []);
   const { screen } = state;
-  return <Layout page="earpiece" stage={screen === 'live'}>{screen === 'setup' && <Setup />}{screen === 'live' && <Live state={state} />}{screen === 'after' && <After />}</Layout>;
+  return <Layout page="earpiece" stage={screen === 'live'}>{screen === 'setup' && <Setup />}{screen === 'live' && <Live state={state} />}{screen === 'after' && <After talk={state.talk} />}</Layout>;
 }
 mount(<Earpiece />);

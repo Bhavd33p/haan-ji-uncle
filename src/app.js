@@ -135,7 +135,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
     }
     if (!heard.text.trim()) return { heard: '', asked: false };
     return whisper({
-      heard: heard.text.trim(), language: heard.language, facts: readFacts(body.facts), phone: readPhone(body.facts?.phone), speaksAs: body.speaksAs, understands: body.understands, hears: body.hears, speed: body.speed, previous: body.previous,
+      heard: heard.text.trim(), language: heard.language, facts: readFacts(body.facts), phone: readPhone(body.facts?.phone), speaksAs: body.speaksAs, understands: body.understands, hears: body.hears, speed: body.speed, follow: body.follow, previous: body.previous,
     });
   }
 

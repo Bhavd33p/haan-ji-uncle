@@ -14,6 +14,9 @@ export const inEnglish = (sarvam, line, language) => rewrite(sarvam, `Translate 
 // What the guest is about to say, in the language they understand. Sarvam 105B was faster and more accurate at this than Sarvam Translate.
 export const inOwnWords = (sarvam, line, from, to, speaksAs) => rewrite(sarvam, `Translate this ${languageName(from)} sentence into simple spoken ${languageName(to)}, in its own script, with exactly the same meaning. Keep every number, name and place. Add nothing. The speaker is a ${speaksAs === 'woman' ? 'woman' : 'man'} talking about themselves.`, line);
 
+// Anything said in the room that needs no answer, so the guest can follow the talk.
+export const whatTheySaid = (sarvam, heard, from, to) => rewrite(sarvam, `A guest is visiting a family. Translate this ${languageName(from)} line, said by someone in the room, into simple spoken ${languageName(to)}, in its own script, with exactly the same meaning. Keep every number, name and place, and keep a question a question. Never answer it and add nothing.`, heard);
+
 // Shows what was asked, what the answer means and how to say it. It runs after the whisper and never delays it.
 // The answer's meaning comes from a different model from the one that wrote it, so a wrong answer is easier to notice.
 export async function explainAnswer(sarvam, { heard, line, language, understands, hasMeaning }) {

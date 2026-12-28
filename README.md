@@ -20,7 +20,7 @@ Help for the day you meet the person you may marry, and their family.
 
 | What goes wrong | What the app does |
 |---|---|
-| The families speak different languages | The earpiece answers in theirs, and shows you what you said |
+| The families speak different languages | The earpiece tells you what they are saying, answers in their language, and shows you what you said |
 | You freeze, ramble or are caught off guard | Practice meetings, and a suggested reply to questions you did not expect |
 | You know little about their culture | A guide to their town, with its sources |
 | The two of you never get to the hard topics: work, home, money, parents, children, housework | "Just you two": each answers alone, then both see where they agree and what to talk about |
@@ -41,7 +41,8 @@ Sarvam understands the early ones, but has no public voice for them yet. A Hindi
 
 ## The earpiece
 
-- **Hands-free.** It listens, waits for a question from anyone, and stays quiet for small talk and your own replies.
+- **Hands-free.** It listens, waits for a question from anyone, and stays quiet for your own replies.
+- **You can follow the whole conversation.** When they say something that is not a question for you, such as "I made this payasam for you", the screen shows what it means in your language. You can have it whispered too, or turn it off. Afterwards you see everything that was said. In a check of ten such lines in ten languages, typed rather than spoken, all ten were translated and none was taken for a question. The microphone rests while a whisper plays, so it can miss what is said in those seconds.
 - **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it.
 - **New questions.** If your details don't cover something, it whispers the question and one best reply: first what it means, then how to say it in their language. The reply is a guess, so say it only if it is true. Other replies stay on screen: say "two", press 2 or tap one to hear it instead. The app remembers only a reply you picked. On serious topics, such as health or a past relationship, it guesses nothing and whispers a polite way to leave it for later. An insulting question gets only a polite way out.
 - **You know what you are saying.** Your earphones first say what the answer means in your own language (any of 11), then the words to say, slowly enough to repeat. You can hear only one of the two, or change the speed, in the middle of a meeting. This came from someone who tried it: they could not follow the foreign sentence, and it went by too fast.
@@ -86,14 +87,14 @@ The culture guide is a starting point written by us, not by an expert from each 
 
 | | First version | Now |
 |---|---|---|
-| Right outcome | 39/40 | 40/40 |
-| Request to first sound, median | 741 ms | 771 ms |
-| Request to first sound, 95th percentile | 941 ms | 2001 ms |
+| Right outcome | 39/40 | 39/40 |
+| Request to first sound, median | 741 ms | 662 ms |
+| Request to first sound, 95th percentile | 941 ms | 1430 ms |
 | They stop talking to first sound | about 1.6 s | about 0.95 s |
 
 The answer's meaning is now translated before anything plays. Without that step, an earlier run had a median of 519 ms and a 95th percentile of 705 ms; we chose being understood over the difference.
 
-The last row is estimated for the first version (a 0.9 s pause plus the request) and was measured in the browser on four questions before the meaning was added. An earlier run missed a short Telugu question that was heard as Kannada; choosing "They mostly speak: Telugu" helps. Results move a little between runs: the four runs before this one, on slightly earlier rules, gave 37 or 38 of 40.
+The last row is estimated for the first version (a 0.9 s pause plus the request) and was measured in the browser on four questions before the meaning was added. An earlier run missed a short Telugu question that was heard as Kannada; choosing "They mostly speak: Telugu" helps. Results move a little between runs. The one miss this time was a Kannada question that was heard wrongly. The run before gave 40 of 40 with a median of 771 ms and a 95th percentile of 2001 ms, and four earlier ones, on slightly earlier rules, gave 37 or 38 of 40.
 
 What made it faster:
 
@@ -143,6 +144,7 @@ Everyone who opens your link uses your Sarvam credits. `src/limits.js` caps ques
 - **Your details** stay in your browser and are sent with each question. Your phone number is never put in a prompt; it is only turned into speech when someone asks for it.
 - **Recordings and biodatas** go to Sarvam. The app does not store them.
 - **Your introduction** is sent to Sarvam to copy your voice. You must confirm that it is your own voice.
+- **The conversation** shown during and after a meeting stays on the page and disappears when you close it. Its questions and your suggested answers go to Sarvam for the look-back.
 - **Practice** keeps its transcript in memory for up to an hour and never writes it to disk.
 
 ## Not tested yet

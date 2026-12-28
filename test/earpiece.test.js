@@ -157,3 +157,22 @@ test('a question about a relative gets a second look, and a statement stays quie
   assert.equal((await using(true)(said)).line, 'Is your sister married?');
   assert.equal((await using(false)(said)).asked, false);
 });
+
+test('small talk is translated only when the guest wants to follow it and needs it', async () => {
+  const spoken = [];
+  const whisper = createEarpiece({ voice: 'v', log() {}, sarvam: {
+    chatJson: async ({ name }) => (name === 'text' ? { text: 'I made payasam for you.' } : { asked: false, basis: 'other', line: '' }),
+    decide: async () => ({ other: 0, pet: 0 }), speakStream: async (text, { language }) => { spoken.push([text, language]); return new Blob(['ABC']).stream(); },
+  } });
+  const said = { heard: 'உங்களுக்காக பாயசம் செய்தேன்.', language: 'ta-IN', facts, understands: 'en-IN' };
+  assert.equal((await whisper({ ...said, follow: 'screen' })).said, 'I made payasam for you.');
+  assert.deepEqual(spoken, []);
+  assert.ok((await whisper({ ...said, follow: 'ear' })).audio);
+  assert.deepEqual(spoken, [['I made payasam for you.', 'en-IN']]);
+  for (const quiet of [{ follow: 'off' }, {}, { follow: 'ear', understands: 'ta-IN' }, { follow: 'ear', previous: said.heard }]) assert.equal((await whisper({ ...said, ...quiet })).said, undefined);
+});
+
+test('a failed translation of small talk leaves the earpiece quiet, not broken', async () => {
+  const whisper = createEarpiece({ voice: 'v', log() {}, sarvam: { chatJson: async ({ name }) => { if (name === 'text') throw new Error('busy'); return { asked: false, basis: 'other', line: '' }; }, decide: async () => ({}), speakStream: async () => null } });
+  assert.deepEqual(await whisper({ heard: 'சாப்பிடுங்க', language: 'ta-IN', facts, understands: 'en-IN', follow: 'ear' }), { heard: 'சாப்பிடுங்க', asked: false });
+});
