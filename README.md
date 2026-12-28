@@ -44,6 +44,7 @@ Sarvam understands the early ones, but has no public voice for them yet. A Hindi
 - **Hands-free.** It listens, waits for a question from anyone, and stays quiet for small talk and your own replies.
 - **Only your facts.** It answers from details you wrote. A second model checks each answer before you hear it.
 - **New questions.** If your details don't cover something, it whispers the question and one best reply: first what it means, then how to say it in their language. The reply is a guess, so say it only if it is true. Other replies stay on screen: say "two", press 2 or tap one to hear it instead. The app remembers only a reply you picked. On serious topics, such as health or a past relationship, it guesses nothing and whispers a polite way to leave it for later. An insulting question gets only a polite way out.
+- **You know what you are saying.** Your earphones first say what the answer means in your own language (any of 11), then the words to say, slowly enough to repeat. You can hear only one of the two, or change the speed, in the middle of a meeting. This came from someone who tried it: they could not follow the foreign sentence, and it went by too fast.
 - **You can speak first too.** Say or type anything in your own language and hear it in theirs, or tap a ready question, such as how to share the housework.
 - **Nothing overlooked.** Before it says that something is not in your details, a second model checks.
 - **You know what you are saying.** The screen shows the answer in English letters and what it means.
@@ -75,12 +76,14 @@ Use it openly, like an interpreter, and tell the family it is on. What they say 
 
 | | First version | Now |
 |---|---|---|
-| Right outcome | 39/40 | 39/40 |
-| Request to first sound, median | 741 ms | 519 ms |
-| Request to first sound, 95th percentile | 941 ms | 705 ms |
+| Right outcome | 39/40 | 40/40 |
+| Request to first sound, median | 741 ms | 615 ms |
+| Request to first sound, 95th percentile | 941 ms | 1356 ms |
 | They stop talking to first sound | about 1.6 s | about 0.95 s |
 
-The last row is estimated for the first version (a 0.9 s pause plus the request) and measured in the browser for this one, on four questions. The miss is a short Telugu question that was heard as Kannada; choosing "They mostly speak: Telugu" helps. Results move a little between runs: the four runs before this one, on slightly earlier rules, gave 37 or 38 of 40.
+The answer's meaning is now translated before anything plays. Without that step, an earlier run had a median of 519 ms and a 95th percentile of 705 ms; we chose being understood over the difference.
+
+The last row is estimated for the first version (a 0.9 s pause plus the request) and was measured in the browser on four questions before the meaning was added. An earlier run missed a short Telugu question that was heard as Kannada; choosing "They mostly speak: Telugu" helps. Results move a little between runs: the four runs before this one, on slightly earlier rules, gave 37 or 38 of 40.
 
 What made it faster:
 

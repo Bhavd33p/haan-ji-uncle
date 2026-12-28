@@ -1,6 +1,6 @@
 // What the guest writes about themselves. It stays in this browser.
 const STORE = 'rishta-facts';
-export const EMPTY = { name: '', phone: '', work: '', income: '', home: '', family: '', plans: '', habits: '', personal: '', other: '', speaksAs: 'man', understands: 'hi-IN', theySpeak: '' };
+export const EMPTY = { name: '', phone: '', work: '', income: '', home: '', family: '', plans: '', habits: '', personal: '', other: '', speaksAs: 'man', understands: 'hi-IN', theySpeak: '', hears: 'both', speed: 'slow' };
 export const SAMPLE = {
   ...EMPTY,
   name: 'Rohan', work: 'Software engineer at a school startup, 3 years at this job', income: 'About 80,000 rupees a month',

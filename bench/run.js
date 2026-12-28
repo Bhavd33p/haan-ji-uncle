@@ -4,6 +4,8 @@ import { FACTS } from './questions.js';
 
 const APP = process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? 8081}`;
 const AT_ONCE = 2;
+// Each question takes two or three chat requests, and Sarvam allows 50 a minute.
+const PAIR_MS = 3000;
 
 async function ask({ audio, language, topic, basis }) {
   const started = performance.now();
@@ -33,7 +35,10 @@ const at = (values, share) => { const sorted = values.filter(Boolean).sort((a, b
 
 const clips = await loadClips();
 const results = [];
-for (let i = 0; i < clips.length; i += AT_ONCE) results.push(...await Promise.all(clips.slice(i, i + AT_ONCE).map(ask)));
+for (let i = 0; i < clips.length; i += AT_ONCE) {
+  const [answers] = await Promise.all([Promise.all(clips.slice(i, i + AT_ONCE).map(ask)), new Promise((resolve) => { setTimeout(resolve, PAIR_MS); })]);
+  results.push(...answers);
+}
 
 console.log('| Language | Right | Words shown, median ms | Voice starts, median ms |\n|---|---|---|---|');
 const row = (name, rows) => console.log(`| ${name} | ${rows.filter((r) => r.ok).length}/${rows.length} | ${at(rows.map((r) => r.words), 0.5)} | ${at(rows.map((r) => r.voice), 0.5)} |`);

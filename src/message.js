@@ -1,5 +1,5 @@
 // A short, kind message to the family after the meeting, in their language. The guest reads it and sends it themselves.
-import { isLanguage, languageName } from '../shared/languages.js';
+import { isLanguage, languageName, ownLanguage } from '../shared/languages.js';
 import { HttpError } from './http.js';
 
 // Fixed wording: what someone sends a family is not the place for a model to improvise.
@@ -13,7 +13,7 @@ const schema = { type: 'object', properties: { text: { type: 'string' } }, requi
 
 export async function writeMessage(sarvam, { wish, language, understands, speaksAs }) {
   if (!Object.hasOwn(WISHES, wish)) throw new HttpError(400, 'Choose what you want to say');
-  const own = understands === 'en-IN' ? 'en-IN' : 'hi-IN';
+  const own = ownLanguage(understands);
   const written = isLanguage(language) ? language : own;
   const { text } = written === 'en-IN' ? { text: WISHES[wish] } : await sarvam.chatJson({
     system: `Translate this message from a guest to a family into natural, warm, respectful spoken ${languageName(written)}, in its own script. Keep every sentence and its exact meaning, and add nothing. "I" stays "I". In languages with gendered verbs, the guest is a ${speaksAs === 'woman' ? 'woman' : 'man'}.`,

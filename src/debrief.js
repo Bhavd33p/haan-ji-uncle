@@ -1,4 +1,5 @@
 // After the meeting: what they asked, what the guest had to answer alone, and what to ask them.
+import { languageName, ownLanguage } from '../shared/languages.js';
 import { HttpError } from './http.js';
 
 const MODEL = 'glm5.3-flash';
@@ -24,7 +25,7 @@ export async function debrief(sarvam, { turns, understands }) {
   if (said.length === 0) throw new HttpError(400, 'Nothing has been asked yet');
   const result = await sarvam.chatJson({
     model: MODEL,
-    system: `You help a guest look back on a first meeting with a partner's family. Address the guest as "you". Write every string in ${understands === 'en-IN' ? 'simple English' : 'simple Hindi, in Devanagari'}.
+    system: `You help a guest look back on a first meeting with a partner's family. Address the guest as "you". Write every string in simple ${languageName(ownLanguage(understands))}, in its own script.
 The transcript was already seen by the guest, so do not repeat it line by line.
 - "summary": two short sentences on what the family seemed to care about, judged only from the topics they raised.
 - "prepare": two or three NEW questions the family is likely to ask next time, following from the topics they raised. Each is a question from the family to the guest, and none was asked already.

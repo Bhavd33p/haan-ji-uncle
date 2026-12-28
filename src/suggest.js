@@ -1,6 +1,6 @@
 // The details do not cover a question, so the guest gets a few honest ways to answer and picks the one that is true.
 // Only the first is whispered; the others wait on the screen in case it is not true.
-import { isLanguage, languageName } from '../shared/languages.js';
+import { isLanguage, languageName, ownLanguage } from '../shared/languages.js';
 import { HttpError } from './http.js';
 
 const clean = (text) => String(text ?? '').replace(/[<>]/g, ' ').trim();
@@ -20,7 +20,7 @@ const schema = {
 export async function suggestAnswers(sarvam, { heard, language, understands, speaksAs, facts }) {
   const question = clean(heard).slice(0, 800);
   if (!question) throw new HttpError(400, 'There is no question to answer');
-  const own = understands === 'en-IN' ? 'en-IN' : 'hi-IN';
+  const own = ownLanguage(understands);
   const spoken = isLanguage(language) ? language : own;
   const known = Object.entries(facts).map(([id, value]) => `${id}: ${value}`).join('\n') || 'none given';
   const result = await sarvam.chatJson({

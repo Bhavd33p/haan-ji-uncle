@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, CopyIcon, EarIcon, FileUpIcon, FlagIcon, MicIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon } from 'lucide-react';
 import { cn } from 'cn';
-import { languageName } from '@shared/languages.js';
+import { languageName, PRACTICE } from '@shared/languages.js';
 import { Family, Guest } from '@/components/family';
 import { Layout, mount } from '@/components/layout';
 import { Labelled, LanguageSelect, Lead, Note, Page, Problem, Title } from '@/components/parts';
@@ -32,6 +32,15 @@ const MAIN = [
 const TESTS = [['hi', 'बेटा जी, कितना कमाते हो?'], ['ta', 'வீடு சொந்த வீடா, வாடகை வீடா?'], ['bn', 'বাড়িতে কে কে আছেন?'], ['en', 'Which car do you have?']];
 const STEPS = ['They ask', 'Earphones whisper', 'You answer'];
 const WISHES = [['yes', 'Meet again'], ['time', 'I need time'], ['no', 'Not for me'], ['ask', 'Please tell us either way']];
+
+function InYourEar({ hears, speed, onChange }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Labelled label="In my earphones"><NativeSelect value={hears} onChange={({ target }) => onChange('hears', target.value)}><NativeSelectOption value="both">What it means, then what to say</NativeSelectOption><NativeSelectOption value="theirs">Only what to say, in their language</NativeSelectOption><NativeSelectOption value="own">Only what it means, in my language</NativeSelectOption></NativeSelect></Labelled>
+      <Labelled label="Speaking speed"><NativeSelect value={speed} onChange={({ target }) => onChange('speed', target.value)}><NativeSelectOption value="slower">Very slow, to repeat each word</NativeSelectOption><NativeSelectOption value="slow">Slow</NativeSelectOption><NativeSelectOption value="normal">Normal</NativeSelectOption></NativeSelect></Labelled>
+    </div>
+  );
+}
 
 /* Before the meeting */
 function Setup() {
@@ -116,9 +125,10 @@ function Setup() {
             </Accordion>
             <div className="grid gap-4 sm:grid-cols-3">
               <Labelled label="I speak as"><NativeSelect {...field('speaksAs')}><NativeSelectOption value="man">a man (करता हूँ)</NativeSelectOption><NativeSelectOption value="woman">a woman (करती हूँ)</NativeSelectOption></NativeSelect></Labelled>
-              <Labelled label="I understand"><NativeSelect {...field('understands')}><NativeSelectOption value="hi-IN">Hindi</NativeSelectOption><NativeSelectOption value="en-IN">English</NativeSelectOption></NativeSelect></Labelled>
+              <Labelled label="I understand"><LanguageSelect only={PRACTICE} value={facts.understands} onChange={(understands) => setFacts((now) => ({ ...now, understands }))} /></Labelled>
               <Labelled label="They mostly speak"><LanguageSelect any="Any language" value={facts.theySpeak} onChange={(theySpeak) => setFacts((now) => ({ ...now, theySpeak }))} /></Labelled>
             </div>
+            <InYourEar hears={facts.hears} speed={facts.speed} onChange={(name, value) => setFacts((now) => ({ ...now, [name]: value }))} />
           </CardContent>
         </Card>
         <Card className="mt-5 gap-3 bg-secondary">
@@ -190,7 +200,7 @@ function OneLine({ label, placeholder, maxLength, action, onSend }) {
   );
 }
 
-function More({ isSpeaking, mics, mic }) {
+function More({ isSpeaking, mics, mic, hears, speed }) {
   const [asked, setAsked] = useState([]);
   const heading = 'text-lg font-semibold';
   return (
@@ -225,8 +235,9 @@ function More({ isSpeaking, mics, mic }) {
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="setup">
-        <AccordionTrigger className={heading}>Microphone and details</AccordionTrigger>
+        <AccordionTrigger className={heading}>Voice, microphone and details</AccordionTrigger>
         <AccordionContent className="grid gap-4 px-1 text-base">
+          <InYourEar hears={hears} speed={speed} onChange={earpiece.adjust} />
           {mics.length > 0 && <Labelled label="Microphone" hint="Pick the phone or laptop’s own, not the earphones"><NativeSelect value={mic} onChange={({ target }) => earpiece.listen(target.value)}>{!mics.some(({ id }) => id === mic) && <NativeSelectOption value={mic}>Default microphone</NativeSelectOption>}{mics.map(({ id, label }) => <NativeSelectOption key={id} value={id}>{label}</NativeSelectOption>)}</NativeSelect></Labelled>}
           <Button variant="secondary" className="justify-self-start" onClick={() => earpiece.leave('setup')}>Change my details</Button>
         </AccordionContent>
@@ -267,7 +278,7 @@ function Live({ state }) {
           <Button variant="outline" onClick={() => earpiece.leave('after')}><FlagIcon />Finish</Button>
         </div>
         {isSample && <Note className="mt-2">Using sample details: Rohan, a software engineer in Bengaluru.</Note>}
-        <More isSpeaking={state.isSpeaking} mics={state.mics} mic={state.mic} />
+        <More isSpeaking={state.isSpeaking} mics={state.mics} mic={state.mic} hears={state.hears} speed={state.speed} />
       </div>
       <Guest speaksAs={state.speaksAs} className="fixed right-[max(16px,calc(50vw-890px))] bottom-0 hidden w-[min(24vw,430px)] max-w-[calc(50vw-400px)] min-[1240px]:block" />
     </div>

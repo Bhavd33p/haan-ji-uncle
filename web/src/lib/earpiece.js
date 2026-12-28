@@ -24,7 +24,7 @@ const MEETING = [
 const NO_TURN = { heard: '', heardIn: '', asked: '', kind: '', line: '', lineIn: '', sayAs: '', means: '', choices: null };
 const FRESH = {
   ...NO_TURN, screen: 'setup', status: '', step: 0, language: '', error: '', mood: 50, canRepeat: false,
-  isListening: false, isWatching: false, isSample: false, isSpeaking: false, speaksAs: 'man', mics: [], mic: '',
+  isListening: false, isWatching: false, isSample: false, isSpeaking: false, speaksAs: 'man', hears: 'both', speed: 'slow', mics: [], mic: '',
 };
 
 export const store = createStore(FRESH);
@@ -74,6 +74,14 @@ function yourTurn() {
 }
 const idle = () => say(listener ? 'Listening for a question' : 'Paused. Nothing is being heard.');
 
+// How the answer sounds in the guest's ear, sent with everything that is whispered to them.
+const inEar = () => ({ understands: details.understands, hears: details.hears, speed: details.speed });
+export function adjust(name, value) {
+  details = { ...details, [name]: value };
+  set({ [name]: value });
+  if (!get().isSample) save({ ...load(), [name]: value });
+}
+
 function clearChoices() {
   pickers = null;
   listener?.expectNumber(false);
@@ -87,12 +95,12 @@ function show(result) {
   set({
     ...NO_TURN, heard: result.heard, heardIn: result.language ?? '', language: result.language ?? '', mood: 35, canRepeat: false,
     kind: isAnswer ? 'Say this' : 'Not in your details, so only you know',
-    line: result.line ?? 'Answer this in your own words.', lineIn: isAnswer ? result.language ?? '' : '',
+    line: result.line ?? 'Answer this in your own words.', lineIn: isAnswer ? result.language ?? '' : '', means: result.means ?? '',
   });
 }
 
-async function translate(turn, { heard, line, language }) {
-  const { asked, means, sayAs } = await api('/api/earpiece/meaning', { json: { heard, line, language, understands: details.understands } });
+async function translate(turn, { heard, line, language, means: known }) {
+  const { asked, means, sayAs } = await api('/api/earpiece/meaning', { json: { heard, line, language, understands: details.understands, hasMeaning: Boolean(known) } });
   if (turn !== asking) return;
   // The guest's own words need no translating back.
   set({ ...(sayAs && { sayAs }), ...(means && heard && { means }), ...(asked && { asked }) });
@@ -110,7 +118,7 @@ function remember(question, meaning) {
 // Whispers the best reply, first what it means and then how to say it. The others stay on screen in case it is not true.
 async function suggest(turn, { heard, language }, explained) {
   set({ choices: { isLoading: true, options: [] } });
-  const { speaksAs, understands, theySpeak, phone, ...facts } = details;
+  const { speaksAs, understands, theySpeak, hears, speed, phone, ...facts } = details;
   const result = await api('/api/earpiece/suggest', { json: { heard, language, understands, speaksAs, facts } }).catch(() => null);
   if (turn !== asking) return;
   if (!result?.options.length) {
@@ -122,26 +130,19 @@ async function suggest(turn, { heard, language }, explained) {
   pickers = result.options.map((option) => () => choose(option, heard, result.language));
   listener?.expectNumber(true);
   set({ choices: { isRude: result.rude, options: result.options, language: result.language } });
-  const own = understands === 'en-IN' ? 'en-IN' : 'hi-IN';
   const [best] = result.options;
   // Lets the app recognise the guest saying it, instead of hearing a new question.
   answer = { ...answer, kind: 'answer', line: best.say, language: result.language };
-  if (result.language === own) return void await speak(turn, '/api/earpiece/say', { line: best.say, language: own }, { finished: explained });
-  let understood;
-  const meaning = new Promise((resolve) => { understood = resolve; });
-  await Promise.all([
-    speak(turn, '/api/earpiece/say', { line: best.means, language: own, brisk: true }, { finished: explained, onSpoken: understood }),
-    speak(turn, '/api/earpiece/say', { line: best.say, language: result.language }, { finished: meaning }),
-  ]);
+  await speak(turn, '/api/earpiece/say', { line: best.say, language: result.language, means: best.means, ...inEar() }, { finished: explained });
 }
 async function choose(option, heard, language) {
   const turn = nextTurn();
   answer = { ...answer, line: option.say, kind: 'answer', language };
   clearChoices();
-  set({ kind: 'Say this', line: option.say, lineIn: language });
+  set({ kind: 'Say this', line: option.say, lineIn: language, means: option.means === option.say ? '' : option.means });
   if (option.isFact) remember(heard, option.means);
   translate(turn, { heard: '', line: option.say, language }).catch(() => {});
-  await speak(turn, '/api/earpiece/say', { line: option.say, language });
+  await speak(turn, '/api/earpiece/say', { line: option.say, language, means: option.means, ...inEar() });
 }
 export const pick = (index) => pickers?.[index]?.();
 
@@ -199,7 +200,7 @@ function sayForMe(words, title) {
   const turn = nextTurn();
   const language = turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands);
   say('Putting it in their language…');
-  return speak(turn, '/api/earpiece/say', { ...words, language }, {
+  return speak(turn, '/api/earpiece/say', { ...words, language, ...inEar() }, {
     onResult({ heard, line }) {
       answer = { kind: 'answer', line, language };
       clearChoices();
@@ -235,10 +236,10 @@ function ask(question, options) {
   const explained = new Promise((resolve) => { done = resolve; });
   skipAhead = done;
   let offering = false;
-  const { speaksAs, understands, theySpeak, ...facts } = details;
+  const { speaksAs, understands, theySpeak, hears, speed, ...facts } = details;
   return speak(turn, '/api/earpiece', {
     // The guest may be saying a number in their own language.
-    ...question, facts, speaksAs, understands, theySpeak: pickers ? '' : theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
+    ...question, facts, speaksAs, ...inEar(), theySpeak: pickers ? '' : theySpeak, previous: answer?.kind === 'answer' ? answer.line : '',
   }, {
     ...options,
     onSpoken: () => (offering && turn === asking ? done() : yourTurn()),
@@ -356,7 +357,7 @@ function begin(values, isSample) {
   player ??= createPlayer();
   player.unlock();
   clearChoices();
-  set({ ...FRESH, screen: 'live', isSample, speaksAs: values.speaksAs });
+  set({ ...FRESH, screen: 'live', isSample, speaksAs: values.speaksAs, hears: values.hears, speed: values.speed });
   scrollTo(0, 0);
   keepAwake();
 }

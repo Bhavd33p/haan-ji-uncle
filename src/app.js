@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { debrief } from './debrief.js';
-import { isLanguage, PRACTICE } from '../shared/languages.js';
+import { isLanguage, ownLanguage, PRACTICE } from '../shared/languages.js';
 import { readFacts, readPhone } from './earpiece.js';
+import { createInEar } from './in-ear.js';
 import { HttpError, readBody, readJson, sendJson, sendStatic } from './http.js';
 import { explainAnswer } from './meaning.js';
 import * as rules from './meeting.js';
@@ -35,6 +36,7 @@ const UPSTREAM = {
 const asSentence = (line) => (/[।.!?…]$/.test(line) ? line : `${line}.`);
 
 export function createApp({ sarvam, whisper, details, introduction, agent, call, whisperVoice, spend = () => {}, trustProxy = false, now = Date.now, log = console.error }) {
+  const inEar = createInEar({ sarvam, voice: whisperVoice, log });
   const politely = createPolite({ sarvam });
   const meetings = new Map();
 
@@ -133,7 +135,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
     }
     if (!heard.text.trim()) return { heard: '', asked: false };
     return whisper({
-      heard: heard.text.trim(), language: heard.language, facts: readFacts(body.facts), phone: readPhone(body.facts?.phone), speaksAs: body.speaksAs, understands: body.understands, previous: body.previous,
+      heard: heard.text.trim(), language: heard.language, facts: readFacts(body.facts), phone: readPhone(body.facts?.phone), speaksAs: body.speaksAs, understands: body.understands, hears: body.hears, speed: body.speed, previous: body.previous,
     });
   }
 
@@ -176,7 +178,7 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
       return sendJson(response, 200, await suggestAnswers(sarvam, { ...body, facts: readFacts(body.facts) }));
     }
     if (request.method === 'POST' && pathname === '/api/earpiece/say') {
-      const { line: given, audio: clip, type, language, from: spoken = language, as, brisk } = await readJson(request, MAX_EARPIECE_BYTES);
+      const { line: given, audio: clip, type, language, from: spoken = language, as, means, understands, hears, speed } = await readJson(request, MAX_EARPIECE_BYTES);
       if (clip && !/^audio\/[\w-]+/.test(type ?? '')) throw new HttpError(415, 'Send a recording');
       const heard = clip ? await sarvam.transcribe(Buffer.from(String(clip), 'base64'), type) : { text: given, language: spoken };
       const text = String(heard.text ?? '').trim().slice(0, 300);
@@ -184,7 +186,9 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
       const from = heard.language ?? 'en-IN';
       if (!isLanguage(language) || !isLanguage(from) || !text) throw new HttpError(400, 'There is nothing to say');
       const line = await politely(text, from, language);
-      const audio = await sarvam.speakStream(line, { speaker: Object.hasOwn(PEOPLE, as ?? '') ? PEOPLE[as].voice : whisperVoice, language, pace: brisk ? 1.2 : 1 });
+      const audio = Object.hasOwn(PEOPLE, as ?? '')
+        ? await sarvam.speakStream(line, { speaker: PEOPLE[as].voice, language })
+        : await inEar.answer({ line, language, means: String(means ?? '').trim().slice(0, 300), own: ownLanguage(understands), hears, speed });
       return sendWhisper(response, { heard: text, line, language, audio });
     }
     if (request.method === 'POST' && pathname === '/api/earpiece/warm') {

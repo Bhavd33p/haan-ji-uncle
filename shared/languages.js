@@ -11,5 +11,7 @@ export const LANGUAGES = {
 // The ones with their own voice, which are also the ones the practice family speaks.
 export const PRACTICE = Object.keys(LANGUAGES).filter((code) => !LANGUAGES[code].voice);
 export const isLanguage = (code) => Object.hasOwn(LANGUAGES, code);
+// The language the guest understands, which has to be one the app can speak well.
+export const ownLanguage = (code) => (PRACTICE.includes(code) ? code : 'hi-IN');
 export const languageName = (code) => LANGUAGES[code]?.name;
 export const voiceFor = (code) => LANGUAGES[code]?.voice ?? code;
