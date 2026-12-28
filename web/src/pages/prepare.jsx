@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Volume2Icon } from 'lucide-react';
 import { Layout, mount } from '@/components/layout';
+import { Culture } from '@/components/culture';
 import { Labelled, LanguageSelect, Lead, Note, Page, Title } from '@/components/parts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -94,9 +95,12 @@ function Prepare() {
   return (
     <Layout page="prepare">
       <Page>
-        <Title>Know the family’s town before you go</Title>
-        <Lead>Tell us where they are from. An assistant searches the web and gives you a greeting, a gift and something to talk about.</Lead>
-        <Card className="mt-7">
+        <Title>Know their culture before you go</Title>
+        <Lead>See what they wear, eat and celebrate. Then get a guide to their own town, with a greeting, a gift and something to talk about.</Lead>
+        <Culture onHear={hear} />
+        <h2 className="mt-12 text-3xl font-bold">Now their own town</h2>
+        <Lead>An assistant searches the web for the place the family is from.</Lead>
+        <Card className="mt-5">
           <CardContent>
             <form onSubmit={(event) => { event.preventDefault(); prepare(place.trim(), language); }}>
               <fieldset disabled={isBusy} className="grid gap-5">

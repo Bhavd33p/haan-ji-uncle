@@ -3,6 +3,7 @@ import { ArrowLeftIcon, ArrowRightIcon, MicIcon, SmartphoneIcon, SquareIcon, Vol
 import { cn } from 'cn';
 import { languageName } from '@shared/languages.js';
 import { TOPICS } from '@shared/topics.js';
+import { Checks } from '@/components/checks';
 import { Layout, mount } from '@/components/layout';
 import { Helplines, Labelled, LanguageSelect, Lead, Note, Page, Problem, Title } from '@/components/parts';
 import { Badge } from '@/components/ui/badge';
@@ -221,6 +222,7 @@ function Result({ people, hear, error, setError, onRestart }) {
       <Problem>{error}</Problem>
       {hasFailed && <Button className="mt-5" onClick={() => setTries(tries + 1)}>Try again</Button>}
       {topics && <div className="mt-7 grid gap-4">{topics.toSorted((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict)).map((topic) => <Topic key={topic.id} topic={topic} people={people} hear={hear} />)}</div>}
+      {topics && <Checks people={people} hear={hear} />}
       <Note className="mt-5">There is no score, because no app can tell you whom to marry.</Note>
       <Card className="mt-5 gap-2 border-marigold bg-marigold/20"><CardHeader><CardTitle className="font-title text-xl"><h2>Pushed to say yes, or asked for dowry?</h2></CardTitle></CardHeader><CardContent><p>You can say no. In India, call <Helplines />.</p></CardContent></Card>
       {(topics || hasFailed) && <Button variant="outline" className="mt-6" onClick={onRestart}>Start again</Button>}

@@ -28,3 +28,10 @@ test('only whole words count as casual', () => {
   assert.equal(isCasual('तुम्हारा घर सुंदर है', 'hi-IN'), true);
   assert.equal(isCasual('Your home', 'en-IN'), false);
 });
+
+test('the translation knows whether a man or a woman is speaking', async () => {
+  let given;
+  const politely = createPolite({ sarvam: { translate: async (...all) => { [, , , given] = all; return 'मैं बताऊँगा'; } } });
+  await politely('I will tell you', 'en-IN', 'hi-IN', 'man');
+  assert.equal(given, 'man');
+});

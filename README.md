@@ -70,6 +70,16 @@ Use it openly, like an interpreter, and tell the family it is on. What they say 
 | Cowork | An agent, set up by the app on first use, that searches the web about the family's town and returns a checked guide |
 | Voice Agents (optional) | A free-flowing practice call with Sharma ji. Needs its own key. Tested with a 40-second call in Hindi and English, using a computer voice as the guest |
 
+## The problems it works on
+
+| Problem | What we found | What the app does |
+|---|---|---|
+| **People marry before they know each other** | Nearly 65% of women in India met their husband only at or around the wedding, and about 5% chose him without any input from their family ([IHDS 2011-12, NCAER](https://ndic.ncaer.org/how-much-agency-do-indian-women-have-in-marriage-choices/)) | **Just you two** asks both people the same eight questions, separately and in their own languages |
+| **Important things come out too late** | Courts have ended marriages over [a hidden earlier marriage and a false income](https://courtbook.in/posts/delhi-hc-upholds-annulment-of-marriage-over-concealed-previous-marriage-and-false-income-details) | A list of five things to check before saying yes, with a polite way to ask each one, read aloud in the other language |
+| **Families cannot talk to each other** | Someone who tried the app could not follow the foreign answer in their ear | The earpiece says what it means in your language first, then the words to say, slowly. The culture guide shows dress, food, customs, songs and films for 10 languages |
+
+The culture guide is a starting point written by us, not by an expert from each place. Its photos are from Wikimedia Commons, each with its author and licence shown under it.
+
 ## Speed and accuracy
 
 `npm run bench` asks 40 questions by voice: 4 questions in each of 10 languages, including one that the facts don't cover. The voices are made by Bulbul, so this is clean audio and not a test with real people in a real room.

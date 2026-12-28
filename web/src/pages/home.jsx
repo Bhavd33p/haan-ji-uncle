@@ -17,7 +17,7 @@ const DEMOS = [
   { label: 'Dowry', mood: 90, lang: 'hi', ask: 'दहेज में क्या चाहिए?', kind: 'You hear', line: 'हमारी कोई माँग नहीं है। हम दहेज के ख़िलाफ़ हैं।', means: 'We want nothing. We are against dowry.' },
 ];
 const TOOLS = [
-  { icon: MapPinIcon, href: '/prepare.html', when: 'Before', title: 'Know their town', text: 'How to greet them, what to bring and what to talk about, looked up on the web for where they live.', go: 'Prepare' },
+  { icon: MapPinIcon, href: '/prepare.html', when: 'Before', title: 'Know their culture', text: 'What they wear, eat, sing and watch, in photos. Then a guide to their own town, looked up on the web.', go: 'Prepare' },
   { icon: MicIcon, href: '/introduction.html', when: 'Before', title: 'Introduce yourself', text: 'Talk for 28 seconds. Get it back in their language, in your own voice, to send to the family.', go: 'Record yours' },
   { icon: UsersIcon, href: '/practice.html', when: 'Before', title: 'Practise with the family', text: 'A strict father, a sweet mother and a nosy aunty, in 11 languages. See exactly which answer hurt you.', go: 'Meet them' },
   { icon: EarIcon, href: '/earpiece.html', when: 'During', title: 'Wear the earpiece', text: 'It listens on its own, answers in about a second, and shows you what you are saying.', go: 'Set it up', isMain: true },

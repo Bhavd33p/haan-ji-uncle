@@ -200,7 +200,7 @@ function sayForMe(words, title) {
   const turn = nextTurn();
   const language = turns.findLast((past) => past.language)?.language ?? (details.theySpeak || details.understands);
   say('Putting it in their language…');
-  return speak(turn, '/api/earpiece/say', { ...words, language, ...inEar() }, {
+  return speak(turn, '/api/earpiece/say', { ...words, language, speaksAs: details.speaksAs, ...inEar() }, {
     onResult({ heard, line }) {
       answer = { kind: 'answer', line, language };
       clearChoices();

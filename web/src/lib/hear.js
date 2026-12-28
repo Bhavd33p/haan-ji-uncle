@@ -5,14 +5,14 @@ export function createHear(onError) {
   let player = null;
   let playing = 0;
   const stop = () => { playing += 1; player?.stop(); };
-  async function hear(line, language, from = language) {
+  async function hear(line, language, from = language, speaksAs) {
     stop();
     const turn = playing;
     player ??= createPlayer();
     player.unlock();
     try {
       const response = await fetch('/api/earpiece/say', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line, language, from }), signal: AbortSignal.timeout(20_000),
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line, language, from, speaksAs }), signal: AbortSignal.timeout(20_000),
       });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error);
       const bytes = new Uint8Array(await response.arrayBuffer());
