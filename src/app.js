@@ -235,7 +235,8 @@ export function createApp({ sarvam, whisper, details, introduction, agent, call,
       }[action];
       return sendJson(response, 200, await exclusively(meeting, work));
     }
-    if (request.method === 'GET' && !pathname.startsWith('/api/')) return sendStatic(response, PUBLIC, pathname);
+    // Link checkers and previews ask with HEAD, and Node leaves the body out of the reply.
+    if (['GET', 'HEAD'].includes(request.method) && !pathname.startsWith('/api/')) return sendStatic(response, PUBLIC, pathname);
     throw new HttpError(404, 'Not found');
   }
 

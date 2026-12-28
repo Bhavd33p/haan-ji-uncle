@@ -123,3 +123,11 @@ test('every language has every line, with the same slots as the English one', ()
     }
   }
 });
+
+test('a link checker that asks with HEAD gets the page headers', async () => {
+  const origin = new URL(base).origin;
+  const [page, asked] = await Promise.all([fetch(`${origin}/`), fetch(`${origin}/`, { method: 'HEAD' })]);
+  assert.equal(asked.status, page.status);
+  assert.equal(asked.headers.get('content-type'), page.headers.get('content-type'));
+  assert.equal(await asked.text(), '');
+});

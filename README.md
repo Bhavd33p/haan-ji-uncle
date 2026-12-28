@@ -87,8 +87,8 @@ The culture guide is a starting point written by us, not by an expert from each 
 | | First version | Now |
 |---|---|---|
 | Right outcome | 39/40 | 40/40 |
-| Request to first sound, median | 741 ms | 615 ms |
-| Request to first sound, 95th percentile | 941 ms | 1356 ms |
+| Request to first sound, median | 741 ms | 771 ms |
+| Request to first sound, 95th percentile | 941 ms | 2001 ms |
 | They stop talking to first sound | about 1.6 s | about 0.95 s |
 
 The answer's meaning is now translated before anything plays. Without that step, an earlier run had a median of 519 ms and a 95th percentile of 705 ms; we chose being understood over the difference.
