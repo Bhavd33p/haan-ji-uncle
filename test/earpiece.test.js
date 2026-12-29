@@ -176,3 +176,11 @@ test('a failed translation of small talk leaves the earpiece quiet, not broken',
   const whisper = createEarpiece({ voice: 'v', log() {}, sarvam: { chatJson: async ({ name }) => { if (name === 'text') throw new Error('busy'); return { asked: false, basis: 'other', line: '' }; }, decide: async () => ({}), speakStream: async () => null } });
   assert.deepEqual(await whisper({ heard: 'சாப்பிடுங்க', language: 'ta-IN', facts, understands: 'en-IN', follow: 'ear' }), { heard: 'சாப்பிடுங்க', asked: false });
 });
+
+test('the last suggestion is shown to the model for a statement, but not next to a new question', async () => {
+  const prompts = [];
+  const whisper = createEarpiece({ voice: 'v', log() {}, sarvam: { chatJson: async ({ name, user }) => { if (name === 'whisper') prompts.push(user); return { asked: false, basis: 'not_in_facts', line: '' }; }, decide: async () => ({}), speakStream: async () => null } });
+  await whisper({ heard: 'வாடகை வீடா?', language: 'ta-IN', facts, previous: 'I am an engineer' });
+  await whisper({ heard: 'Very good.', language: 'en-IN', facts, previous: 'I am an engineer' });
+  assert.deepEqual(prompts.map((prompt) => prompt.includes('<suggestion>')), [false, true]);
+});
